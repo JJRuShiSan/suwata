@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/validators/auth.validator";
 
 /**
- * PKCE return point for Google sign-in (and, later, email confirmation links).
+ * PKCE return point for Google sign-in and email confirmation links (?from=email).
  * Exchanges the one-time code for a session cookie, then sends the member on.
  */
 export async function GET(request: NextRequest) {
@@ -17,5 +17,6 @@ export async function GET(request: NextRequest) {
     if (!error) return NextResponse.redirect(new URL(next, origin));
   }
 
-  return NextResponse.redirect(new URL("/login?error=google", origin));
+  const failed = searchParams.get("from") === "email" ? "link" : "google";
+  return NextResponse.redirect(new URL(`/login?error=${failed}`, origin));
 }

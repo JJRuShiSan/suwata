@@ -1,10 +1,13 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { SIGNUP_EMAIL_COOKIE } from "@/lib/auth/signup-cookie";
 import { getSiteOrigin } from "@/lib/site-url";
 import { resolveSignInEmail } from "@/services/auth.service";
-import { safeNextPath, signInSchema } from "@/validators/auth.validator";
+import { isUsernameTaken } from "@/services/users.service";
+import { safeNextPath, signInSchema, signUpSchema } from "@/validators/auth.validator";
 
 /**
  * Auth actions. This is the one place outside src/lib/supabase that calls the
@@ -102,11 +105,111 @@ export async function resendConfirmation(_prev: ResendState, formData: FormData)
       await supabase.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: `${origin}/api/auth/callback?next=/home` },
+        options: { emailRedirectTo: `${origin}/api/auth/callback?from=email&next=/home` },
       });
     }
   } catch {
     // Same answer either way; see above.
+  }
+  return { sent: true };
+}
+
+export type SignUpState = {
+  error?: string;
+  fields?: { email?: string; username?: string; password?: string };
+};
+
+const SIGNUP_MESSAGES = {
+  "rate-limited": "Too many sign-ups from here. Wait a few minutes, then try again.",
+  network: "We couldn't reach Suwata. Check your connection and try again.",
+} as const;
+
+export async function signUpWithPassword(_prev: SignUpState, formData: FormData): Promise<SignUpState> {
+  const parsed = signUpSchema.safeParse({
+    email: formData.get("email") ?? "",
+    username: formData.get("username") ?? "",
+    password: formData.get("password") ?? "",
+  });
+
+  if (!parsed.success) {
+    const fields: NonNullable<SignUpState["fields"]> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0];
+      if ((key === "email" || key === "username" || key === "password") && !fields[key]) fields[key] = issue.message;
+    }
+    return { fields };
+  }
+
+  const { email, username, password } = parsed.data;
+  const next = safeNextPath(formData.get("next"));
+  const timezone = String(formData.get("timezone") ?? "").slice(0, 64);
+
+  let failed: SignUpState | undefined;
+  try {
+    // Checked here so the member can fix it now. The trigger still guards a race.
+    if (await isUsernameTaken(username)) {
+      return { fields: { username: "That username is taken. Try another." } };
+    }
+
+    const origin = await getSiteOrigin();
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { username, timezone },
+        emailRedirectTo: `${origin}/api/auth/callback?from=email&next=${encodeURIComponent(next)}`,
+      },
+    });
+
+    if (error) {
+      if (error.code === "weak_password") {
+        failed = { fields: { password: "That password is too easy to guess. Try a longer one." } };
+      } else if (error.code === "email_address_invalid") {
+        failed = { fields: { email: "Enter a valid email address." } };
+      } else if (error.status === 429 || error.code?.startsWith("over_")) {
+        failed = { error: SIGNUP_MESSAGES["rate-limited"] };
+      } else {
+        failed = { error: SIGNUP_MESSAGES.network };
+      }
+    }
+  } catch {
+    failed = { error: SIGNUP_MESSAGES.network };
+  }
+  if (failed) return failed;
+
+  // An address that already has an account gets the same screen, so emails can't be probed.
+  const jar = await cookies();
+  jar.set(SIGNUP_EMAIL_COOKIE, email, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/signup",
+    maxAge: 60 * 60,
+  });
+  redirect("/signup/confirm");
+}
+
+export type SignupResendState = { sent: boolean; error?: string };
+
+/** Resend from the check-your-email screen. The address comes from the cookie, not the form. */
+export async function resendSignupEmail(): Promise<SignupResendState> {
+  try {
+    const email = (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value;
+    if (email) {
+      const origin = await getSiteOrigin();
+      const supabase = await createClient();
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: `${origin}/api/auth/callback?from=email&next=/home` },
+      });
+      if (error && (error.status === 429 || error.code?.startsWith("over_"))) {
+        return { sent: false, error: "We just sent one. Wait a minute, then try again." };
+      }
+    }
+  } catch {
+    return { sent: false, error: SIGNUP_MESSAGES.network };
   }
   return { sent: true };
 }
