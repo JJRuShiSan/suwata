@@ -338,6 +338,7 @@ npm run db:migrate:down
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run TypeScript without emitting |
 | `npm run test` | Vitest: calendar math, streaks, mood summaries, validators |
+| `npm run test:int` | Integration tests (`*.int.test.ts`) against the database in `.env`; creates and removes throwaway users |
 | `npm run db:migrate` | Apply pending migrations |
 | `npm run db:migrate:down` | Roll back the last migration |
 | `npm run db:migrate:create -- <desc>` | Scaffold a new migration file |
