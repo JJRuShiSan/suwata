@@ -3,6 +3,7 @@ import {
   addDays,
   compareLocalDates,
   dayOfWeek,
+  formatLocalDate,
   daysBetween,
   isLocalDate,
   isValidTimeZone,
@@ -120,5 +121,16 @@ describe("dayOfWeek", () => {
   it("returns 0 for Sunday through 6 for Saturday", () => {
     expect(dayOfWeek("2026-12-12")).toBe(6); // Saturday
     expect(dayOfWeek("2026-12-13")).toBe(0); // Sunday
+  });
+});
+
+describe("formatLocalDate", () => {
+  it("formats the day itself, whatever the machine's timezone", () => {
+    expect(formatLocalDate("2026-12-13")).toBe("Sunday, December 13, 2026");
+    expect(formatLocalDate("2026-01-01", "short")).toBe("Jan 1, 2026");
+  });
+
+  it("rejects an impossible date", () => {
+    expect(() => formatLocalDate("2026-02-30")).toThrow(RangeError);
   });
 });

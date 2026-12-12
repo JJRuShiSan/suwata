@@ -26,7 +26,7 @@ export const panelLinkClass =
   "inline-block py-2 font-semibold text-link-on-panel underline decoration-1 underline-offset-4 hover:decoration-2";
 
 export const revealButtonClass =
-  "absolute top-1 right-1 inline-flex h-11 items-center gap-1.5 rounded-[0.5rem] px-3 text-sm font-semibold text-ink-muted hover:bg-accent hover:text-on-accent";
+  "absolute top-1 right-1 inline-flex h-11 items-center gap-1.5 rounded-control px-3 text-sm font-semibold text-ink-muted hover:bg-accent hover:text-on-accent";
 
 export function PanelHeading({
   children,

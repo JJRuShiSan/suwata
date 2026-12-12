@@ -289,12 +289,18 @@ These invariants are enforced in the database and must be respected by applicati
 
 3. Enable Google sign-in: in Supabase → Authentication → Providers → Google, add your Google OAuth client ID and secret. Add `http://localhost:3000/api/auth/callback` to the allowed redirect URLs.
 
-4. Apply the database migrations (this also creates the private `entry-media` and `avatars` buckets)
+4. Make confirmation links work in any browser: in Supabase → Authentication → Emails → **Confirm signup**, replace the link with
+   ```html
+   <a href="{{ .SiteURL }}/api/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/home">Confirm your email</a>
+   ```
+   and set Authentication → URL Configuration → **Site URL** to the app's address (`http://localhost:3000` in development). Supabase only lets you edit email templates once custom SMTP is set up (Authentication → Emails → SMTP Settings; Resend's SMTP works). Until then, the link still works, but only in the browser used to sign up.
+
+5. Apply the database migrations (this also creates the private `entry-media` and `avatars` buckets)
    ```bash
    npm run db:migrate
    ```
 
-5. Start the dev server
+6. Start the dev server
    ```bash
    npm run dev
    ```

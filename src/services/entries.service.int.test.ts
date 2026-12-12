@@ -1,0 +1,61 @@
+import { randomUUID } from "node:crypto";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addDays, todayIn } from "@/lib/calendar";
+import { getMyStreak, listMyEntries } from "./entries.service";
+
+/**
+ * Integration test against the real database (npm run test:int).
+ * Creates two throwaway auth users and deletes them afterwards (entries go with the cascade).
+ */
+
+const admin = postgres(process.env.DIRECT_URL!, { max: 1, onnotice: () => {} });
+const alice = randomUUID();
+const bob = randomUUID();
+const TZ = "Asia/Manila";
+
+async function createAuthUser(id: string) {
+  await admin`
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    values (${id}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+            ${`${id}@test.invalid`}, ${admin.json({ timezone: TZ })}, now(), now())`;
+}
+
+async function addEntry(userId: string, fields: Record<string, unknown>) {
+  await admin`insert into public.entries ${admin({ user_id: userId, client_id: randomUUID(), status: "published", ...fields })}`;
+}
+
+beforeAll(async () => {
+  await createAuthUser(alice);
+  await createAuthUser(bob);
+});
+
+afterAll(async () => {
+  await admin`delete from auth.users where id in (${alice}, ${bob})`;
+  await admin.end();
+});
+
+describe("entries.service (database)", () => {
+  it("lists only my live entries, newest day first, with a plain-text excerpt", async () => {
+    await addEntry(alice, { local_date: "2026-12-10", title: "Older", body: "**Bold** start" });
+    await addEntry(alice, { local_date: "2026-12-12", title: "Newer", body: "Hello", status: "draft" });
+    await addEntry(alice, { local_date: "2026-12-11", title: "Gone", body: "x", deleted_at: new Date() });
+    await addEntry(bob, { local_date: "2020-01-01", title: "Bob's", body: "not yours" });
+
+    const list = await listMyEntries(alice, 20);
+    expect(list.map((e) => e.title)).toEqual(["Newer", "Older"]);
+    expect(list[0]).toMatchObject({ status: "draft", visibility: "private", localDate: "2026-12-12" });
+    expect(list[1].excerpt).toBe("Bold start");
+    expect(await listMyEntries(alice, 1)).toHaveLength(1);
+  });
+
+  it("counts the streak in the member's timezone from published entries only", async () => {
+    const today = todayIn(TZ);
+    await addEntry(bob, { local_date: today, body: "today" });
+    await addEntry(bob, { local_date: addDays(today, -1), body: "yesterday" });
+    await addEntry(bob, { local_date: addDays(today, -2), body: "draft only", status: "draft" });
+    await addEntry(bob, { local_date: addDays(today, -3), body: "too far back" });
+
+    expect(await getMyStreak(bob)).toEqual({ days: 2, wroteToday: true, today });
+  });
+});
