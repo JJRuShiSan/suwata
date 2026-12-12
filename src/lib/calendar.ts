@@ -95,3 +95,16 @@ export function monthBounds(date: LocalDate): { start: LocalDate; end: LocalDate
 export function dayOfWeek(date: LocalDate): number {
   return new Date(toUtcMs(date)).getUTCDay();
 }
+
+/** A local date for people, e.g. "Sunday, December 13, 2026". Never shifts a day across timezones. */
+export function formatLocalDate(
+  date: LocalDate,
+  style: "long" | "short" = "long",
+  locale = "en-US",
+): string {
+  const options: Intl.DateTimeFormatOptions =
+    style === "long"
+      ? { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }
+      : { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
+  return new Intl.DateTimeFormat(locale, options).format(new Date(toUtcMs(date)));
+}
