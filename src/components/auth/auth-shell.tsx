@@ -21,10 +21,11 @@ export function AuthShell({ label, children }: { label: string; children: ReactN
             <div aria-hidden="true" className="h-[3px] w-full rounded-full bg-accent-line md:mt-3" />
             <p className="mt-4 font-display text-lg text-ink-muted italic">Suwata is Bisaya for “write it.”</p>
             <p className="mt-3 text-base text-ink-muted lg:text-lg lg:leading-relaxed">
-              <span className="block">A quiet place to write your day.</span>
-              <span className="block">Everything you write starts private, just for you.</span>
-              <span className="block">When you want company, share an entry</span>
-              <span className="block">and read the kind reflections others leave.</span>
+              {/* One flowing paragraph on phones; the hand-set line breaks from tablet up. */}
+              <span className="md:block">A quiet place to write your day.</span>{" "}
+              <span className="md:block">Everything you write starts private, just for you.</span>{" "}
+              <span className="md:block">When you want company, share an entry</span>{" "}
+              <span className="md:block">and read the kind reflections others leave.</span>
             </p>
           </div>
         </div>
