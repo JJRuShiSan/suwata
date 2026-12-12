@@ -1,26 +1,205 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Suwata design tokens. Components use the semantic names only, never raw hex.
+ * Source of truth: docs/design/SUWATA_DESIGN_SYSTEM.md. Use only these exact colours:
+ * no new shades, tints, opacity colours, gradients or arbitrary hex/rgb values.
+ * `static` = always emitted as CSS variables, so the dark overrides below always apply.
+ */
+@theme static {
+  /* Brand palette — fixed, for illustration/logo only */
+  --color-cream: #FBF6EE;
+  --color-aubergine: #3A2140;
+  --color-aubergine-deep: #120D15;
+  --color-lavender: #D8CCEE;
+  --color-lavender-line: #C7B6E2;
+  --color-lavender-strong: #6B55A3;
+  --color-rose: #DFA3AC;
+  --color-rose-strong: #A24D62;
+  --color-peach: #FBE4D3;
+
+  /* Semantic */
+  --color-canvas: #FBF6EE;
+  --color-surface: #FFFFFF;
+  --color-surface-warm: #FBE4D3;
+  --color-ink: #2B2130;
+  --color-ink-muted: #5F5566;
+  --color-ink-subtle: #74697A;
+  --color-border: #E9DDCC;
+  --color-border-strong: #8F8172;
+  --color-nav: #3A2140;
+  --color-nav-ink: #F7F0F5;
+  --color-nav-ink-muted: #D9CBDD;
+  --color-primary: #DFA3AC;
+  --color-primary-hover: #D58F9A;
+  --color-on-primary: #2B2130;
+  --color-accent: #D8CCEE;
+  --color-accent-hover: #CBBCE6;
+  --color-on-accent: #2B2130;
+  --color-accent-line: #C7B6E2;
+  --color-accent-strong: #6B55A3;
+  --color-focus: #6B55A3;
+  --color-focus-on-nav: #C7B6E2;
+  --color-danger: #962D26;
+  --color-selection: #E6DCF5;
+
+  /* Large dark panels (sign-in) */
+  --color-panel: #3A2140;
+  --color-panel-ink: #F7F0F5;
+  --color-panel-ink-muted: #D9CBDD;
+  --color-field-on-panel: #FBF6EE;
+  --color-field-ink: #2B2130;
+  --color-field-border-on-panel: transparent;
+  --color-link-on-panel: #D8CCEE;
+  --color-danger-on-panel: #F0A098;
+  --color-panel-edge: transparent;
+
+  /* Google button (Google's light / dark theme spec) */
+  --color-google: #FFFFFF;
+  --color-google-hover: #F2F2F2;
+  --color-google-ink: #1F1F1F;
+  --color-google-border: transparent;
+
+  /* Sky-and-hills illustration */
+  --color-illo-sky: #CDEBF7;
+  --color-illo-cloud: #FFFDF8;
+  --color-illo-hill-back: #B7D88C;
+  --color-illo-hill-front: #7FAE5E;
+  --color-illo-star: #F3E3B5;
+
+  /* Moods: fill (swatch), soft (chip bg), ink (chip text/icon) */
+  --color-mood-joyful: #E9B23F;  --color-mood-joyful-soft: #FCEBC2;  --color-mood-joyful-ink: #7A5200;
+  --color-mood-calm: #6FB8A6;    --color-mood-calm-soft: #D5EEE7;    --color-mood-calm-ink: #1E6656;
+  --color-mood-okay: #B8AF9C;    --color-mood-okay-soft: #ECE7DC;    --color-mood-okay-ink: #5A5447;
+  --color-mood-anxious: #E39A5C; --color-mood-anxious-soft: #FBE0C9; --color-mood-anxious-ink: #8A4513;
+  --color-mood-sad: #7F9ED6;     --color-mood-sad-soft: #DCE5F5;     --color-mood-sad-ink: #2E4C84;
+  --color-mood-angry: #D8685F;   --color-mood-angry-soft: #F8D9D5;   --color-mood-angry-ink: #962D26;
+
+  /* Type scale */
+  --text-xs: 0.8125rem;   --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;   --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem; --text-base--line-height: 1.6;
+  --text-lg: 1.25rem;     --text-lg--line-height: 1.7;
+  --text-xl: 1.5rem;      --text-xl--line-height: 1.35;
+  --text-2xl: 1.875rem;   --text-2xl--line-height: 1.25;
+  --text-3xl: 2.375rem;   --text-3xl--line-height: 1.15;
+  --text-4xl: 3rem;       --text-4xl--line-height: 1.1;
+  --text-5xl: 3.75rem;    --text-5xl--line-height: 1.05;
+
+  /* Shape, depth, layout */
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+  --spacing-gutter: 1rem;
+  --spacing-card: 1.5rem;
+  --container-prose: 40rem;
+  --container-app: 76rem;
+  --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Fonts come from next/font variables set on <html> (src/app/layout.tsx) */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-garamond), "Iowan Old Style", Georgia, serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
 }
 
+:root {
+  color-scheme: light dark;
+  --illo-star-opacity: 0;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/* Dark mode follows the OS; data-theme="light" on <html> opts out. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --color-canvas: #1B151E;
+    --color-surface: #262029;
+    --color-surface-warm: #33261F;
+    --color-ink: #F3ECE4;
+    --color-ink-muted: #BCB1BF;
+    --color-ink-subtle: #9D92A2;
+    --color-border: #3D3343;
+    --color-border-strong: #7D7084;
+    --color-nav: #120D15;
+    --color-nav-ink: #F3ECE4;
+    --color-nav-ink-muted: #BCB1BF;
+    --color-primary: #E3A9B2;
+    --color-primary-hover: #EBBBC2;
+    --color-on-primary: #1B151E;
+    --color-accent: #C3B0E8;
+    --color-accent-hover: #D2C3EE;
+    --color-on-accent: #1B151E;
+    --color-accent-line: #5B4B72;
+    --color-accent-strong: #C3B0E8;
+    --color-focus: #C3B0E8;
+    --color-focus-on-nav: #C3B0E8;
+    --color-danger: #F0A098;
+    --color-selection: #4A3C5E;
+
+    --color-panel: #2A1B2F;
+    --color-panel-ink: #F3ECE4;
+    --color-panel-ink-muted: #BCB1BF;
+    --color-field-on-panel: #1B151E;
+    --color-field-ink: #F3ECE4;
+    --color-field-border-on-panel: #7D7084;
+    --color-link-on-panel: #C3B0E8;
+    --color-danger-on-panel: #F0A098;
+    --color-panel-edge: #3D3343;
+
+    --color-google: #131314;
+    --color-google-hover: #1F1F20;
+    --color-google-ink: #E3E3E3;
+    --color-google-border: #8E918F;
+
+    --color-illo-sky: #4B3F73;
+    --color-illo-cloud: #8A7DAA;
+    --color-illo-hill-back: #5E7A56;
+    --color-illo-hill-front: #3E5A3C;
+    --illo-star-opacity: 1;
+
+    --color-mood-joyful: #E0AE45;  --color-mood-joyful-soft: #3A2E14;  --color-mood-joyful-ink: #F5CF7A;
+    --color-mood-calm: #6FB8A6;    --color-mood-calm-soft: #16322C;    --color-mood-calm-ink: #8FD3C2;
+    --color-mood-okay: #A79F8E;    --color-mood-okay-soft: #302C25;    --color-mood-okay-ink: #D3CCBD;
+    --color-mood-anxious: #DE955A; --color-mood-anxious-soft: #3B2619; --color-mood-anxious-ink: #F2B585;
+    --color-mood-sad: #7F9ED6;     --color-mood-sad-soft: #1E2A42;     --color-mood-sad-ink: #A9C0EC;
+    --color-mood-angry: #D8685F;   --color-mood-angry-soft: #3D1F1D;   --color-mood-angry-ink: #F0A098;
+
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 500; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background-color: var(--color-selection); color: var(--color-ink); }
+  ::placeholder { color: var(--color-ink-muted); opacity: 1; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  /* Any dark band (navbar, sign-in panel) sets data-surface="nav" */
+  [data-surface="nav"] { --color-focus: var(--color-focus-on-nav); }
+
+  .nums { font-variant-numeric: lining-nums tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

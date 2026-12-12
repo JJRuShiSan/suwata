@@ -1,4 +1,6 @@
-# Design tokens proposal (pending approval)
+# Design tokens proposal (superseded)
+
+> **Superseded by [SUWATA_DESIGN_SYSTEM.md](./SUWATA_DESIGN_SYSTEM.md)**, the single source of truth for fonts and colours. Kept for the reasoning and contrast notes only.
 
 From the modern-ui-designer review, 2026-12-12. **Not applied yet**; it goes in during the UI phase after screenshots are approved.
 
