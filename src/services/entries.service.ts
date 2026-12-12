@@ -3,10 +3,12 @@ import { and, desc, eq, gte, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { entries, users } from "@/db/schema";
 import { addDays, todayIn } from "@/lib/calendar";
-import { notFound } from "@/lib/api/errors";
+import { AppError, notFound } from "@/lib/api/errors";
 import { excerpt } from "@/lib/excerpt";
 import { currentStreak, wroteToday } from "@/lib/streak";
-import type { EntrySummary, Streak } from "@/types/entries";
+import type { Entry } from "@/types/db";
+import type { EntryDetail, EntrySummary, Streak } from "@/types/entries";
+import type { CreateEntryData, UpdateEntryData } from "@/validators/entries.validator";
 
 /**
  * The signed-in member's own entries. Every query is scoped to `userId`, which the
@@ -37,15 +39,94 @@ export async function listMyEntries(userId: string, limit: number): Promise<Entr
   }));
 }
 
+function toDetail(row: Entry): EntryDetail {
+  return {
+    id: row.id,
+    clientId: row.clientId,
+    title: row.title,
+    body: row.body,
+    status: row.status,
+    visibility: row.visibility,
+    localDate: row.localDate,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+const entryNotFound = () => notFound("We couldn't find that entry.");
+
+async function userTimezone(userId: string): Promise<string> {
+  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!user) throw notFound("Your profile isn't ready yet. Please sign in again.");
+  return user.timezone;
+}
+
+/**
+ * Starts a private draft dated today in the member's timezone. Idempotent: the same
+ * clientId returns the entry already created instead of making a second one.
+ */
+export async function createEntry(userId: string, input: CreateEntryData): Promise<EntryDetail> {
+  const localDate = todayIn(await userTimezone(userId));
+  const [created] = await db
+    .insert(entries)
+    .values({ userId, clientId: input.clientId, title: input.title ?? null, body: input.body, localDate })
+    .onConflictDoNothing({ target: [entries.userId, entries.clientId] })
+    .returning();
+  if (created) return toDetail(created);
+
+  const [existing] = await db
+    .select()
+    .from(entries)
+    .where(and(eq(entries.userId, userId), eq(entries.clientId, input.clientId)))
+    .limit(1);
+  if (!existing || existing.deletedAt) throw entryNotFound();
+  return toDetail(existing);
+}
+
+/** One of the member's own live entries. */
+export async function getMyEntry(userId: string, entryId: string): Promise<EntryDetail> {
+  const [row] = await db
+    .select()
+    .from(entries)
+    .where(and(eq(entries.id, entryId), eq(entries.userId, userId), isNull(entries.deletedAt)))
+    .limit(1);
+  if (!row) throw entryNotFound();
+  return toDetail(row);
+}
+
+/**
+ * Autosave (title/body) and Submit (status "published"). An entry can only be
+ * published with something written in it.
+ */
+export async function updateEntry(userId: string, entryId: string, changes: UpdateEntryData): Promise<EntryDetail> {
+  const own = and(eq(entries.id, entryId), eq(entries.userId, userId), isNull(entries.deletedAt));
+
+  if (changes.status === "published") {
+    const current = await getMyEntry(userId, entryId);
+    const body = changes.body ?? current.body;
+    if (body.trim() === "") {
+      throw new AppError("VALIDATION_ERROR", "Write something before you submit.", {
+        body: ["Write something before you submit."],
+      });
+    }
+  }
+
+  const set: Partial<Pick<Entry, "title" | "body" | "status">> = {};
+  if (changes.title !== undefined) set.title = changes.title;
+  if (changes.body !== undefined) set.body = changes.body;
+  if (changes.status !== undefined) set.status = changes.status;
+
+  const [row] = await db.update(entries).set(set).where(own).returning();
+  if (!row) throw entryNotFound();
+  return toDetail(row);
+}
+
 /** Longest a streak is counted back. Keeps the query small. */
 const STREAK_LOOKBACK_DAYS = 400;
 
 /** Writing streak in the member's own timezone. Only published entries count. */
 export async function getMyStreak(userId: string): Promise<Streak> {
-  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
-  if (!user) throw notFound("Your profile isn't ready yet. Please sign in again.");
-
-  const today = todayIn(user.timezone);
+  const today = todayIn(await userTimezone(userId));
   const rows = await db
     .selectDistinct({ localDate: entries.localDate })
     .from(entries)
