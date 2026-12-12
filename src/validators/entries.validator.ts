@@ -8,9 +8,10 @@ export const ENTRY_LIMITS = {
   bodyMax: 50_000,
 } as const;
 
-/** GET /api/entries query string. */
+/** GET /api/entries query string. `offset` pages through the list (Journals "Show more"). */
 export const listEntriesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(ENTRY_LIST_LIMITS.max).default(ENTRY_LIST_LIMITS.default),
+  offset: z.coerce.number().int().min(0).max(100_000).default(0),
 });
 
 export type ListEntriesQuery = z.output<typeof listEntriesQuerySchema>;

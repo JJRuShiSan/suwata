@@ -4,13 +4,13 @@ import { apiSuccess, apiValidationError, handleApiError } from "@/lib/api/respon
 import { createEntry, listMyEntries } from "@/services/entries.service";
 import { createEntrySchema, listEntriesQuerySchema } from "@/validators/entries.validator";
 
-/** The signed-in member's own entries, newest first. ?limit=1–50 (default 20). */
+/** The signed-in member's own entries, newest first. ?limit=1–50 (default 20), ?offset to page. */
 export async function GET(request: NextRequest) {
   try {
     const user = await requireUser();
     const parsed = listEntriesQuerySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
     if (!parsed.success) return apiValidationError(parsed.error);
-    return apiSuccess(await listMyEntries(user.id, parsed.data.limit));
+    return apiSuccess(await listMyEntries(user.id, parsed.data.limit, parsed.data.offset));
   } catch (err) {
     return handleApiError(err);
   }

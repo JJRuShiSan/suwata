@@ -29,3 +29,12 @@ describe("editor store", () => {
     expect(store().clientId).not.toBe(old);
   });
 });
+
+describe("editor store: opening an existing entry", () => {
+  it("loads the entry clean, so nothing saves until it's edited", () => {
+    useEditorStore.getState().load({ id: "e1", clientId: "c1", title: null, body: "Hello" });
+    const s = useEditorStore.getState();
+    expect(s).toMatchObject({ entryId: "e1", clientId: "c1", title: "", body: "Hello", status: "idle" });
+    expect(selectDirty(s)).toBe(false);
+  });
+});

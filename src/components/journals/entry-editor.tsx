@@ -10,6 +10,8 @@ import { ErrorAlert } from "@/components/auth/form-parts";
 import { AlertCircleIcon, EyeIcon, LockIcon, SpinnerIcon } from "@/components/icons";
 import { useAutosave } from "@/hooks/use-autosave";
 import { useUpdateEntry } from "@/hooks/use-entries";
+import type { EntryDetail } from "@/types/entries";
+import { DeleteEntryButton } from "./delete-entry-button";
 import { isApiClientError } from "@/lib/api/client";
 import { selectDirty, useEditorStore } from "@/stores/editor.store";
 import { ENTRY_LIMITS } from "@/validators/entries.validator";
@@ -25,9 +27,16 @@ const primaryButton =
   "bg-primary text-on-primary hover:bg-primary-hover " +
   "disabled:cursor-not-allowed disabled:border disabled:border-border-strong disabled:bg-surface disabled:text-ink-subtle ";
 
-/** The "What do you feel?" panel (README → New entry). Saves as you write; Submit publishes. */
-export function EntryEditor() {
+/**
+ * The "What do you feel?" panel (README → New entry). Saves as you write.
+ * New entry: Cancel keeps a draft, Submit publishes. Existing entry (`entry`): a draft
+ * can still be submitted, a published one is simply Done; either can be deleted.
+ */
+export function EntryEditor({ entry }: { entry?: EntryDetail }) {
   const router = useRouter();
+  const existing = entry !== undefined;
+  const published = entry?.status === "published";
+  const backTo = existing ? "/journals" : "/home";
   const titleId = useId();
   const [ready, setReady] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -44,14 +53,20 @@ export function EntryEditor() {
   const { flush } = useAutosave();
   const { mutateAsync: updateEntry } = useUpdateEntry();
 
-  // Every visit to /journals/new starts a new entry.
+  // Every visit to /journals/new starts a new entry; the edit page opens its entry.
+  // `entry` is fixed for the page's life (the page remounts per entry).
+  const initial = useRef(entry);
   useEffect(() => {
-    useEditorStore.getState().reset();
+    const store = useEditorStore.getState();
+    if (initial.current) store.load(initial.current);
+    else store.reset();
     setReady(true);
   }, []);
 
   const editor = useEditor({
     immediatelyRender: false,
+    content: entry?.body ?? "",
+    contentType: "markdown",
     extensions: [
       StarterKit.configure({ heading: { levels: [2, 3] }, codeBlock: false, code: false, link: false }),
       Markdown,
@@ -83,7 +98,7 @@ export function EntryEditor() {
     // Whatever was written is kept as a draft (README → New entry).
     setLeaving(true);
     await flush().catch(() => {});
-    router.push("/home");
+    router.push(backTo);
   }
 
   async function submit() {
@@ -94,8 +109,8 @@ export function EntryEditor() {
       await flush();
       const { entryId } = useEditorStore.getState();
       if (!entryId) throw new Error("not saved");
-      await updateEntry({ id: entryId, status: "published" });
-      router.push("/home");
+      if (!published) await updateEntry({ id: entryId, status: "published" });
+      router.push(backTo);
     } catch (err) {
       setSubmitting(false);
       setSubmitError(
@@ -154,11 +169,20 @@ export function EntryEditor() {
         </div>
 
         <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <SaveStatus empty={empty} />
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
+            {/* Kept apart from the main actions so it's never hit by mistake. */}
+            {existing && (
+              <div>
+                <DeleteEntryButton entryId={entry.id} entryTitle={entry.title} disabled={submitting || leaving} />
+              </div>
+            )}
+            <SaveStatus empty={empty} />
+          </div>
           <div className="grid grid-cols-2 gap-2 md:flex md:items-center">
             <div className="col-span-2 md:col-span-1">
               <VisibilityButton />
             </div>
+            {/* New: Cancel. Existing: Close. Either way what was written is kept. */}
             <button
               type="button"
               onClick={cancel}
@@ -166,7 +190,7 @@ export function EntryEditor() {
               aria-busy={leaving || undefined}
               className={accentButton}
             >
-              {leaving ? "Saving…" : "Cancel"}
+              {leaving ? "Saving…" : existing ? "Close" : "Cancel"}
             </button>
             <button
               type="button"
@@ -176,7 +200,7 @@ export function EntryEditor() {
               className={primaryButton}
             >
               {submitting && <SpinnerIcon className="size-4" />}
-              {submitting ? "Submitting…" : "Submit"}
+              {published ? (submitting ? "Saving…" : "Done") : submitting ? "Submitting…" : "Submit"}
             </button>
           </div>
         </div>
@@ -295,7 +319,8 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
   // Until the editor loads, show the same buttons, disabled, so the bar never looks broken.
   const run = (fn: (e: Editor) => void) => () => editor && fn(editor);
-  const off = !editor || !state;
+  // `state` only arrives with the first editor update; the buttons work as soon as the editor exists.
+  const off = !editor;
 
   return (
     <div role="group" aria-label="Formatting" className="flex gap-1 border-b border-border px-2 py-1.5">

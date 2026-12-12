@@ -144,7 +144,7 @@ function JournalEntries() {
         {entries && entries.length > 0 && (
           <Link href="/journals/new" className={secondaryLinkClass}>
             <PlusIcon className="size-4" />
-            New entry
+            New Entry
           </Link>
         )}
       </div>

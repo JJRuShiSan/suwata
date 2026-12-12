@@ -16,7 +16,7 @@ import type { CreateEntryData, UpdateEntryData } from "@/validators/entries.vali
  */
 
 /** The newest entries first (by day, then by when they were written). Drafts included. */
-export async function listMyEntries(userId: string, limit: number): Promise<EntrySummary[]> {
+export async function listMyEntries(userId: string, limit: number, offset = 0): Promise<EntrySummary[]> {
   const rows = await db
     .select({
       id: entries.id,
@@ -29,8 +29,9 @@ export async function listMyEntries(userId: string, limit: number): Promise<Entr
     })
     .from(entries)
     .where(and(eq(entries.userId, userId), isNull(entries.deletedAt)))
-    .orderBy(desc(entries.localDate), desc(entries.createdAt))
-    .limit(limit);
+    .orderBy(desc(entries.localDate), desc(entries.createdAt), desc(entries.id))
+    .limit(limit)
+    .offset(offset);
 
   return rows.map(({ body, updatedAt, ...row }) => ({
     ...row,
@@ -119,6 +120,16 @@ export async function updateEntry(userId: string, entryId: string, changes: Upda
   const [row] = await db.update(entries).set(set).where(own).returning();
   if (!row) throw entryNotFound();
   return toDetail(row);
+}
+
+/** Soft delete: the entry disappears from every list, but the row is kept. */
+export async function deleteEntry(userId: string, entryId: string): Promise<void> {
+  const [row] = await db
+    .update(entries)
+    .set({ deletedAt: new Date() })
+    .where(and(eq(entries.id, entryId), eq(entries.userId, userId), isNull(entries.deletedAt)))
+    .returning({ id: entries.id });
+  if (!row) throw entryNotFound();
 }
 
 /** Longest a streak is counted back. Keeps the query small. */

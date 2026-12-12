@@ -26,6 +26,8 @@ type EditorState = {
   markError: (clientId: string) => void;
   /** Start a fresh, empty entry. */
   reset: () => void;
+  /** Open an existing entry; nothing is dirty until it's edited. */
+  load: (entry: { id: string; clientId: string; title: string | null; body: string }) => void;
 };
 
 const fresh = () => ({
@@ -49,6 +51,14 @@ export const useEditorStore = create<EditorState>()((set) => ({
     ),
   markError: (clientId) => set((s) => (s.clientId === clientId ? { status: "error" } : {})),
   reset: () => set(fresh()),
+  load: (entry) =>
+    set({
+      ...fresh(),
+      clientId: entry.clientId,
+      entryId: entry.id,
+      title: entry.title ?? "",
+      body: entry.body,
+    }),
 }));
 
 /** True while there are edits the server hasn't stored yet. */

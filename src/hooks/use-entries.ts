@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { EntryDetail, EntrySummary, Streak } from "@/types/entries";
 import type { CreateEntryInput, UpdateEntryInput } from "@/validators/entries.validator";
@@ -9,6 +9,8 @@ import type { CreateEntryInput, UpdateEntryInput } from "@/validators/entries.va
 export const entryKeys = {
   all: ["entries"] as const,
   mine: (limit: number) => ["entries", "mine", { limit }] as const,
+  pages: (pageSize: number) => ["entries", "pages", { pageSize }] as const,
+  detail: (id: string) => ["entries", "detail", id] as const,
   streak: ["entries", "streak"] as const,
 };
 
@@ -44,5 +46,39 @@ export function useUpdateEntry() {
     mutationFn: ({ id, ...changes }: UpdateEntryInput & { id: string }) =>
       api.patch<EntryDetail>(`/api/entries/${id}`, changes),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: entryKeys.all }),
+  });
+}
+
+/** All of the member's entries, a page at a time (Journals → My Entries). */
+export function useMyEntryPages(pageSize = 20) {
+  return useInfiniteQuery({
+    queryKey: entryKeys.pages(pageSize),
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      api.get<EntrySummary[]>("/api/entries", { signal, query: { limit: pageSize, offset: pageParam } }),
+    getNextPageParam: (last, all) => (last.length < pageSize ? undefined : all.length * pageSize),
+  });
+}
+
+/** One of the member's own entries, in full (the edit page). */
+export function useEntry(id: string) {
+  return useQuery({
+    queryKey: entryKeys.detail(id),
+    queryFn: ({ signal }) => api.get<EntryDetail>(`/api/entries/${id}`, { signal }),
+    // The editor owns the text once it's open; don't refetch underneath it.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Soft-delete an entry. */
+export function useDeleteEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/api/entries/${id}`),
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: entryKeys.detail(id) });
+      return queryClient.invalidateQueries({ queryKey: entryKeys.all });
+    },
   });
 }
