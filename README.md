@@ -172,7 +172,7 @@ suwata/
 │   ├── hooks/                              Client-side hooks (use-*.ts) — TanStack Query + small device hooks
 │   ├── stores/                             Zustand stores — UI-only state ONLY (never API data)
 │   ├── lib/                                Helpers + clients + infra config ONLY
-│   │   ├── api/                            HTTP envelope (client.ts · response.ts)
+│   │   ├── api/                            HTTP envelope (client.ts · response.ts · errors.ts)
 │   │   ├── supabase/                       Browser, server, and middleware clients
 │   │   ├── env.ts · query/ · resend/ · utils.ts
 │   │   └── calendar.ts · mood.ts · streak.ts   Pure, tested helpers (dates, moods, streaks)
