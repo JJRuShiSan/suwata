@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/calendar";
-import { getMyStreak, listMyEntries } from "./entries.service";
+import { AppError } from "@/lib/api/errors";
+import { createEntry, getMyEntry, getMyStreak, listMyEntries, updateEntry } from "./entries.service";
 
 /**
  * Integration test against the real database (npm run test:int).
@@ -57,5 +58,31 @@ describe("entries.service (database)", () => {
     await addEntry(bob, { local_date: addDays(today, -3), body: "too far back" });
 
     expect(await getMyStreak(bob)).toEqual({ days: 2, wroteToday: true, today });
+  });
+
+  it("creates a private draft dated in the member's timezone, once per clientId", async () => {
+    const clientId = randomUUID();
+    const first = await createEntry(alice, { clientId, title: null, body: "First words" });
+    const retry = await createEntry(alice, { clientId, title: "ignored", body: "ignored" });
+    expect(retry.id).toBe(first.id);
+    expect(first).toMatchObject({ status: "draft", visibility: "private", localDate: todayIn(TZ), body: "First words" });
+  });
+
+  it("autosaves, publishes only with something written, and stays private to its owner", async () => {
+    const draft = await createEntry(alice, { clientId: randomUUID(), title: "Empty so far", body: "" });
+
+    await expect(updateEntry(alice, draft.id, { status: "published" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    } satisfies Partial<AppError>);
+
+    const saved = await updateEntry(alice, draft.id, { body: "Now there is text." });
+    expect(saved.body).toBe("Now there is text.");
+    const published = await updateEntry(alice, draft.id, { status: "published" });
+    expect(published.status).toBe("published");
+
+    // Another member can neither read nor change it.
+    await expect(getMyEntry(bob, draft.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(updateEntry(bob, draft.id, { body: "mine" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await getMyEntry(alice, draft.id)).body).toBe("Now there is text.");
   });
 });

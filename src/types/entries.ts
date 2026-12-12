@@ -21,3 +21,18 @@ export type Streak = {
   /** Today in the member's timezone. */
   today: LocalDate;
 };
+
+/** One entry in full, as the editor needs it (POST/PATCH/GET /api/entries/...). */
+export type EntryDetail = {
+  id: string;
+  clientId: string;
+  title: string | null;
+  /** Markdown. */
+  body: string;
+  status: "draft" | "published";
+  visibility: "private" | "community";
+  localDate: LocalDate;
+  /** ISO 8601. */
+  createdAt: string;
+  updatedAt: string;
+};
