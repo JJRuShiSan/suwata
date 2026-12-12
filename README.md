@@ -124,7 +124,7 @@ Taken from the sketch:
 | Type | An old-style serif (e.g. EB Garamond) for everything |
 | Illustration | Round sky-and-hills motif for the logo area, profile picture and avatars |
 
-All colours and fonts live in `tailwind.config.ts` as named tokens. Never hard-code them in components.
+All colours and fonts live in `src/app/globals.css` as named tokens inside the Tailwind v4 `@theme` block. Never hard-code them in components.
 
 ## Stack
 
@@ -187,7 +187,7 @@ suwata/
 ├── docs/                                   Product brief, schema reference, design notes (incl. the sketch)
 ├── tools/
 │   └── run-pg-migrate.mjs                  Migration runner (loads DIRECT_URL)
-├── tailwind.config.ts
+├── postcss.config.mjs                      Tailwind v4 (tokens live in src/app/globals.css)
 ├── next.config.ts
 └── proxy.ts                                Next.js 15 instrumentation proxy (not auth)
 ```
@@ -285,7 +285,7 @@ These invariants are enforced in the database and must be respected by applicati
    npm install
    ```
 
-2. Copy `.env.example` to `.env` and fill in your Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DIRECT_URL`). Add your Resend credentials (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`) only if you need transactional email. Database routes still work without them.
+2. Copy `.env.example` to `.env` and fill in your Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL` for the app through the transaction pooler, `DIRECT_URL` for migrations). Add your Resend credentials (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`) only if you need transactional email. Database routes still work without them.
 
 3. Enable Google sign-in: in Supabase → Authentication → Providers → Google, add your Google OAuth client ID and secret. Add `http://localhost:3000/api/auth/callback` to the allowed redirect URLs.
 
