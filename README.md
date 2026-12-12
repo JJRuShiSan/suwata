@@ -111,20 +111,20 @@ A profile photo, **name**, **bio**, then two groups: **General settings** (timez
 
 ## Look and Feel
 
-Taken from the sketch:
+**[docs/design/SUWATA_DESIGN_SYSTEM.md](./docs/design/SUWATA_DESIGN_SYSTEM.md) is the strict source of truth for fonts and colours.** In short:
 
-| Token | Look |
+| Element | Look |
 |---|---|
-| Background | Warm cream |
-| Navbar and sign-in panel | Deep aubergine (dark purple) |
-| Accent lines, toggle, buttons | Soft lavender |
-| Active nav item and Submit | Dusty rose |
-| Editor panel | Peach |
-| Cards | White, rounded, with a thin warm border |
-| Type | An old-style serif (e.g. EB Garamond) for everything |
-| Illustration | Round sky-and-hills motif for the logo area, profile picture and avatars |
+| Background | Cream `#FBF6EE` (dark: `#1B151E`) |
+| Navbar and sign-in panel | Aubergine `#3A2140` |
+| Lines, toggles, secondary buttons | Lavender |
+| Active nav pill, Sign in, Submit | Dusty rose `#DFA3AC` |
+| Editor panel | Peach `#FBE4D3` |
+| Cards | White surface, rounded, thin warm border (no shadows) |
+| Type | EB Garamond for titles and the wordmark, Source Serif 4 for everything else. No other fonts |
+| Illustration | Round sky-and-hills mark, with a dusk version in dark mode |
 
-All colours and fonts live in `src/app/globals.css` as named tokens inside the Tailwind v4 `@theme` block. Never hard-code them in components.
+Every colour lives in `src/app/globals.css` as a named token in the Tailwind v4 `@theme` block, copied exactly from the design system. Components use token classes only (`bg-surface`, `text-ink-muted`, …): no new shades, opacity colours, gradients or arbitrary hex/rgb values. User-uploaded pictures are the only exception.
 
 ## Stack
 
@@ -393,4 +393,5 @@ For full project rules (data flow, schema invariants, migration rules, what-not-
 - Product brief: [`docs/suwata-product-brief.md`](./docs/suwata-product-brief.md)
 - Schema reference: [`docs/suwata-schema.md`](./docs/suwata-schema.md)
 - Community guidelines and moderation: [`docs/suwata-community-guidelines.md`](./docs/suwata-community-guidelines.md)
+- Design system (fonts and colours, strict): [`docs/design/SUWATA_DESIGN_SYSTEM.md`](./docs/design/SUWATA_DESIGN_SYSTEM.md)
 - Website sketch: `docs/` (the PDF you shared)

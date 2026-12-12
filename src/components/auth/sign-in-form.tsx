@@ -170,7 +170,7 @@ export function SignInForm({ next, notice }: SignInFormProps) {
               aria-controls="password"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setReveal({ for: state, on: !showPassword })}
-              className="absolute top-1 right-1 inline-flex h-11 items-center gap-1.5 rounded-[0.5rem] px-3 text-sm font-semibold text-ink-muted hover:bg-black/5 focus-visible:outline-focus"
+              className="absolute top-1 right-1 inline-flex h-11 items-center gap-1.5 rounded-[0.5rem] px-3 text-sm font-semibold text-ink-muted hover:bg-accent hover:text-on-accent"
             >
               {showPassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
               {showPassword ? "Hide" : "Show"}

@@ -2,8 +2,8 @@
 
 /*
  * Suwata design tokens. Components use the semantic names only, never raw hex.
- * Source: docs/design/tokens-proposal.md (+ Sign In review additions: panel, field,
- * illustration and Google button tokens; ink-subtle darkened; text-5xl).
+ * Source of truth: docs/design/SUWATA_DESIGN_SYSTEM.md. Use only these exact colours:
+ * no new shades, tints, opacity colours, gradients or arbitrary hex/rgb values.
  * `static` = always emitted as CSS variables, so the dark overrides below always apply.
  */
 @theme static {
@@ -90,8 +90,6 @@
   --radius-control: 0.625rem;
   --radius-card: 1rem;
   --radius-panel: 1.5rem;
-  --shadow-card: 0 1px 2px rgb(58 33 64 / 0.06), 0 6px 16px -8px rgb(58 33 64 / 0.10);
-  --shadow-raised: 0 2px 4px rgb(58 33 64 / 0.06), 0 12px 28px -12px rgb(58 33 64 / 0.18);
   --spacing-gutter: 1rem;
   --spacing-card: 1.5rem;
   --container-prose: 40rem;
@@ -166,8 +164,6 @@
     --color-mood-sad: #7F9ED6;     --color-mood-sad-soft: #1E2A42;     --color-mood-sad-ink: #A9C0EC;
     --color-mood-angry: #D8685F;   --color-mood-angry-soft: #3D1F1D;   --color-mood-angry-ink: #F0A098;
 
-    --shadow-card: none;
-    --shadow-raised: 0 12px 28px -12px rgb(0 0 0 / 0.6);
   }
 }
 
