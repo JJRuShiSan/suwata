@@ -9,6 +9,18 @@ import {
   type SignInState,
 } from "@/app/(auth)/actions";
 import { AlertCircleIcon, CheckCircleIcon, EyeIcon, EyeOffIcon, SpinnerIcon } from "@/components/icons";
+import {
+  ErrorAlert,
+  FieldError,
+  OrDivider,
+  PanelHeading,
+  fieldClass,
+  googleButtonClass,
+  labelClass,
+  panelLinkClass,
+  primaryButtonClass,
+  revealButtonClass,
+} from "./form-parts";
 import { GoogleLogo } from "./google-logo";
 
 export type SignInNotice = { kind: "error" | "info"; text: string };
@@ -21,11 +33,6 @@ type SignInFormProps = {
 };
 
 const INITIAL: SignInState = {};
-
-const fieldClass =
-  "h-13 w-full rounded-control border border-field-border-on-panel bg-field-on-panel px-4 text-base text-field-ink " +
-  "transition-[outline-color] duration-150 ease-[var(--ease-calm)] read-only:cursor-wait " +
-  "aria-invalid:ring-2 aria-invalid:ring-danger-on-panel";
 
 export function SignInForm({ next, notice }: SignInFormProps) {
   const [state, passwordAction, passwordPending] = useActionState(signInWithPassword, INITIAL);
@@ -64,8 +71,7 @@ export function SignInForm({ next, notice }: SignInFormProps) {
 
   return (
     <div className="w-full max-w-[25rem]">
-      <h1 className="font-display text-3xl font-medium text-panel-ink">Sign in</h1>
-      <div aria-hidden="true" className="mt-3 mb-8 h-[3px] w-full rounded-full bg-accent-line" />
+      <PanelHeading>Sign in</PanelHeading>
 
       {showNotice && (
         <div
@@ -90,27 +96,24 @@ export function SignInForm({ next, notice }: SignInFormProps) {
       {/* Always rendered so the live region exists before a message arrives. */}
       <div id="form-status" role="alert" aria-atomic="true">
         {state.error && (
-          <div className="mb-6 flex gap-2 rounded-control border-l-4 border-danger bg-canvas px-4 py-3 text-sm text-ink">
-            <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-danger" />
-            <div>
-              <p>{state.error}</p>
-              {state.reason === "unconfirmed" &&
-                (resendState.sent ? (
-                  <p className="mt-1 font-semibold">Sent. Check your inbox (and spam folder).</p>
-                ) : (
-                  <form action={resendAction}>
-                    <input type="hidden" name="identifier" value={identifier} />
-                    <button
-                      type="submit"
-                      disabled={resendPending}
-                      className="mt-1 inline-block py-1 font-semibold text-accent-strong underline underline-offset-4 disabled:cursor-wait"
-                    >
-                      {resendPending ? "Sending…" : "Send the link again"}
-                    </button>
-                  </form>
-                ))}
-            </div>
-          </div>
+          <ErrorAlert>
+            <p>{state.error}</p>
+            {state.reason === "unconfirmed" &&
+              (resendState.sent ? (
+                <p className="mt-1 font-semibold">Sent. Check your inbox (and spam folder).</p>
+              ) : (
+                <form action={resendAction}>
+                  <input type="hidden" name="identifier" value={identifier} />
+                  <button
+                    type="submit"
+                    disabled={resendPending}
+                    className="mt-1 inline-block py-1 font-semibold text-accent-strong underline underline-offset-4 disabled:cursor-wait"
+                  >
+                    {resendPending ? "Sending…" : "Send the link again"}
+                  </button>
+                </form>
+              ))}
+          </ErrorAlert>
         )}
       </div>
 
@@ -118,7 +121,7 @@ export function SignInForm({ next, notice }: SignInFormProps) {
         <input type="hidden" name="next" value={next} />
 
         <div>
-          <label htmlFor="identifier" className="mb-2 block text-sm font-semibold text-panel-ink">
+          <label htmlFor="identifier" className={labelClass}>
             Email or username
           </label>
           <input
@@ -146,7 +149,7 @@ export function SignInForm({ next, notice }: SignInFormProps) {
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-2 block text-sm font-semibold text-panel-ink">
+          <label htmlFor="password" className={labelClass}>
             Password
           </label>
           <div className="relative">
@@ -170,7 +173,7 @@ export function SignInForm({ next, notice }: SignInFormProps) {
               aria-controls="password"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setReveal({ for: state, on: !showPassword })}
-              className="absolute top-1 right-1 inline-flex h-11 items-center gap-1.5 rounded-[0.5rem] px-3 text-sm font-semibold text-ink-muted hover:bg-accent hover:text-on-accent"
+              className={revealButtonClass}
             >
               {showPassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
               {showPassword ? "Hide" : "Show"}
@@ -184,8 +187,8 @@ export function SignInForm({ next, notice }: SignInFormProps) {
           disabled={pending}
           aria-busy={passwordPending || undefined}
           className={
-            "mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-primary text-base font-semibold text-on-primary " +
-            "transition-colors duration-150 hover:bg-primary-hover active:translate-y-px " +
+            "mt-2 " +
+            primaryButtonClass +
             (passwordPending ? "cursor-wait" : googlePending ? "opacity-60" : "")
           }
         >
@@ -194,11 +197,7 @@ export function SignInForm({ next, notice }: SignInFormProps) {
         </button>
       </form>
 
-      <div className="my-6 flex items-center gap-4 text-sm text-panel-ink-muted">
-        <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-accent-line" />
-        or
-        <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-accent-line" />
-      </div>
+      <OrDivider />
 
       <form action={googleAction}>
         <input type="hidden" name="next" value={next} />
@@ -207,8 +206,7 @@ export function SignInForm({ next, notice }: SignInFormProps) {
           disabled={pending}
           aria-busy={googlePending || undefined}
           className={
-            "inline-flex h-12 w-full items-center justify-center gap-3 rounded-control border border-google-border bg-google text-base font-semibold text-google-ink " +
-            "transition-colors duration-150 hover:bg-google-hover active:translate-y-px " +
+            googleButtonClass +
             (googlePending ? "cursor-wait" : passwordPending ? "opacity-60" : "")
           }
         >
@@ -221,20 +219,11 @@ export function SignInForm({ next, notice }: SignInFormProps) {
         New to Suwata?{" "}
         <Link
           href={next === "/home" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
-          className="inline-block py-2 font-semibold text-link-on-panel underline decoration-1 underline-offset-4 hover:decoration-2"
+          className={panelLinkClass}
         >
           Create an account
         </Link>
       </p>
     </div>
-  );
-}
-
-function FieldError({ id, message }: { id: string; message: string }) {
-  return (
-    <p id={id} className="mt-2 flex gap-1.5 text-sm text-danger-on-panel">
-      <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
-      {message}
-    </p>
   );
 }
