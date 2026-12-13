@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { useEditorStore } from "@/stores/editor.store";
+import { nextSave, useEditorStore } from "@/stores/editor.store";
 import { useCreateEntry, useUpdateEntry } from "./use-entries";
 
 const SAVE_DELAY_MS = 1500;
@@ -22,17 +22,17 @@ export function useAutosave() {
 
   const saveOnce = useCallback(async () => {
     const s = useEditorStore.getState();
-    if (s.version === s.savedVersion) return;
-
-    // Nothing written yet: there is nothing worth keeping, so don't create a draft.
-    if (!s.entryId && s.title.trim() === "" && s.body.trim() === "") return;
+    const action = nextSave(s);
+    if (action === "skip") return;
 
     const saving = s.version;
     s.markSaving();
     try {
-      const entry = s.entryId
-        ? await updateEntry({ id: s.entryId, title: s.title, body: s.body })
-        : await createEntry({ clientId: s.clientId, title: s.title, body: s.body });
+      // nextSave only answers "update" once the entry exists.
+      const entry =
+        action === "update"
+          ? await updateEntry({ id: s.entryId!, title: s.title, body: s.body })
+          : await createEntry({ clientId: s.clientId, title: s.title, body: s.body });
       useEditorStore.getState().markSaved(s.clientId, saving, entry.id);
     } catch (err) {
       useEditorStore.getState().markError(s.clientId);

@@ -6,6 +6,8 @@ import { LandscapeMark } from "@/components/brand/landscape-mark";
 import { LockIcon, PlusIcon, UsersIcon } from "@/components/icons";
 import { useMyEntryPages } from "@/hooks/use-entries";
 import { formatLocalDate } from "@/lib/calendar";
+import { nextTabIndex } from "@/lib/tabs";
+import { uniqueById } from "@/lib/unique-by-id";
 import { useJournalsStore, type JournalsTab } from "@/stores/journals.store";
 import type { EntrySummary } from "@/types/entries";
 
@@ -29,13 +31,7 @@ export function JournalsBoard() {
 
   // Tabs pattern: Left/Right (and Home/End) move between tabs and select them.
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const last = TABS.length - 1;
-    const next =
-      e.key === "ArrowRight" ? (index === last ? 0 : index + 1)
-      : e.key === "ArrowLeft" ? (index === 0 ? last : index - 1)
-      : e.key === "Home" ? 0
-      : e.key === "End" ? last
-      : null;
+    const next = nextTabIndex(e.key, index, TABS.length);
     if (next === null) return;
     e.preventDefault();
     setTab(TABS[next].id);
@@ -112,7 +108,7 @@ function MyEntries() {
     );
   }
 
-  const entries = data.pages.flat();
+  const entries = uniqueById(data.pages.flat());
 
   if (entries.length === 0) {
     return (

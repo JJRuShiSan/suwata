@@ -26,6 +26,7 @@ export function DeleteEntryButton({
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const keep = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const textId = useId();
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +53,8 @@ export function DeleteEntryButton({
         onClick={() => {
           setError(null);
           dialog.current?.showModal();
+          // The safe choice gets focus, whatever the browser would pick by default.
+          keep.current?.focus();
         }}
         className={buttonBase + "border border-danger bg-surface text-danger hover:bg-canvas"}
       >
@@ -85,11 +88,11 @@ export function DeleteEntryButton({
         </div>
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          {/* The safe choice comes first and gets focus when the dialog opens. The backdrop
-              is solid Canvas: a dimmed one would need an opacity colour (design system §10). */}
+          {/* The safe choice comes first. The backdrop is solid Canvas: a dimmed one
+              would need an opacity colour (design system §10). */}
           <button
+            ref={keep}
             type="button"
-            autoFocus
             onClick={() => dialog.current?.close()}
             disabled={isPending}
             className={buttonBase + "bg-accent text-on-accent hover:bg-accent-hover"}

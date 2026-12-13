@@ -13,7 +13,7 @@ import { useUpdateEntry } from "@/hooks/use-entries";
 import type { EntryDetail } from "@/types/entries";
 import { DeleteEntryButton } from "./delete-entry-button";
 import { isApiClientError } from "@/lib/api/client";
-import { selectDirty, useEditorStore } from "@/stores/editor.store";
+import { selectDirty, selectHeldEmpty, useEditorStore } from "@/stores/editor.store";
 import { ENTRY_LIMITS } from "@/validators/entries.validator";
 
 // Each string ends with a space so classes can be appended safely.
@@ -218,6 +218,8 @@ const PERSISTENT_FAILURES = 3;
  */
 function SaveStatus({ empty }: { empty: boolean }) {
   const status = useEditorStore((s) => s.status);
+  const published = useEditorStore((s) => s.published);
+  const held = useEditorStore(selectHeldEmpty);
   const entryId = useEditorStore((s) => s.entryId);
   const dirty = useEditorStore(selectDirty);
   const [failures, setFailures] = useState(0);
@@ -228,7 +230,7 @@ function SaveStatus({ empty }: { empty: boolean }) {
     else if (status === "saved") setFailures(0);
   }, [status]);
 
-  const saving = status === "saving" || (dirty && entryId !== null && status !== "error");
+  const saving = status === "saving" || (dirty && entryId !== null && status !== "error" && !held);
 
   return (
     <div className="min-h-6 text-sm">
@@ -241,11 +243,15 @@ function SaveStatus({ empty }: { empty: boolean }) {
               : "Couldn't save. Trying again…"}
           </span>
         ) : status === "saved" && !saving ? (
-          <span className="text-ink-muted">Draft saved</span>
+          <span className="text-ink-muted">{published ? "Saved" : "Draft saved"}</span>
         ) : null}
       </p>
       {saving && <p className="text-ink-muted">Saving…</p>}
-      {empty && status === "idle" && <p className="text-ink-muted">Write something to submit.</p>}
+      {held ? (
+        <p className="text-ink-muted">Write something to save. A published entry can&rsquo;t be empty.</p>
+      ) : (
+        empty && status === "idle" && <p className="text-ink-muted">Write something to submit.</p>
+      )}
     </div>
   );
 }

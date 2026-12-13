@@ -96,19 +96,19 @@ export async function getMyEntry(userId: string, entryId: string): Promise<Entry
 }
 
 /**
- * Autosave (title/body) and Submit (status "published"). An entry can only be
- * published with something written in it.
+ * Autosave (title/body) and Submit (status "published"). A published entry always
+ * has something written in it: it can't be published empty, or emptied afterwards.
  */
 export async function updateEntry(userId: string, entryId: string, changes: UpdateEntryData): Promise<EntryDetail> {
   const own = and(eq(entries.id, entryId), eq(entries.userId, userId), isNull(entries.deletedAt));
 
-  if (changes.status === "published") {
+  const publishing = changes.status === "published";
+  if (publishing || changes.body?.trim() === "") {
     const current = await getMyEntry(userId, entryId);
     const body = changes.body ?? current.body;
-    if (body.trim() === "") {
-      throw new AppError("VALIDATION_ERROR", "Write something before you submit.", {
-        body: ["Write something before you submit."],
-      });
+    if (body.trim() === "" && (publishing || current.status === "published")) {
+      const message = publishing ? "Write something before you submit." : "A published entry can't be empty.";
+      throw new AppError("VALIDATION_ERROR", message, { body: [message] });
     }
   }
 

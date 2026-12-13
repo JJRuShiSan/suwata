@@ -15,6 +15,8 @@ type EditorState = {
   entryId: string | null;
   title: string;
   body: string;
+  /** A published entry can't be saved empty (only a draft can). */
+  published: boolean;
   version: number;
   savedVersion: number;
   status: SaveStatus;
@@ -27,7 +29,7 @@ type EditorState = {
   /** Start a fresh, empty entry. */
   reset: () => void;
   /** Open an existing entry; nothing is dirty until it's edited. */
-  load: (entry: { id: string; clientId: string; title: string | null; body: string }) => void;
+  load: (entry: { id: string; clientId: string; title: string | null; body: string; status: "draft" | "published" }) => void;
 };
 
 const fresh = () => ({
@@ -35,6 +37,7 @@ const fresh = () => ({
   entryId: null,
   title: "",
   body: "",
+  published: false,
   version: 0,
   savedVersion: 0,
   status: "idle" as SaveStatus,
@@ -58,8 +61,25 @@ export const useEditorStore = create<EditorState>()((set) => ({
       entryId: entry.id,
       title: entry.title ?? "",
       body: entry.body,
+      published: entry.status === "published",
     }),
 }));
 
 /** True while there are edits the server hasn't stored yet. */
 export const selectDirty = (s: EditorState) => s.version !== s.savedVersion;
+
+/** A published entry whose text was cleared: it isn't saved until something is written. */
+export const selectHeldEmpty = (s: Pick<EditorState, "published" | "body">) => s.published && s.body.trim() === "";
+
+/**
+ * What the next autosave should do. "skip" when nothing changed (including right after
+ * a delete, which resets the store), when a new entry has nothing written yet, or when
+ * a published entry was emptied.
+ */
+export function nextSave(
+  s: Pick<EditorState, "version" | "savedVersion" | "entryId" | "title" | "body" | "published">,
+): "skip" | "create" | "update" {
+  if (s.version === s.savedVersion) return "skip";
+  if (!s.entryId) return s.title.trim() === "" && s.body.trim() === "" ? "skip" : "create";
+  return selectHeldEmpty(s) ? "skip" : "update";
+}

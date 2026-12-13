@@ -115,4 +115,19 @@ describe("entries.service (database)", () => {
     const [row] = await admin`select deleted_at from public.entries where id = ${entry.id}`;
     expect(row.deleted_at).toBeInstanceOf(Date);
   });
+
+  it("never lets a published entry be emptied, while a draft can be", async () => {
+    const draft = await createEntry(alice, { clientId: randomUUID(), title: "Draft", body: "words" });
+    await expect(updateEntry(alice, draft.id, { body: "" })).resolves.toMatchObject({ body: "" });
+
+    const done = await createEntry(alice, { clientId: randomUUID(), title: "Done", body: "words" });
+    await updateEntry(alice, done.id, { status: "published" });
+    await expect(updateEntry(alice, done.id, { body: "   " })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: "A published entry can't be empty.",
+    });
+    expect((await getMyEntry(alice, done.id)).body).toBe("words");
+    await expect(updateEntry(alice, done.id, { body: "new words" })).resolves.toMatchObject({ body: "new words" });
+  });
 });
+

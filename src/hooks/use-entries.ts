@@ -1,6 +1,13 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useInfiniteQuery,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { EntryDetail, EntrySummary, Streak } from "@/types/entries";
 import type { CreateEntryInput, UpdateEntryInput } from "@/validators/entries.validator";
@@ -13,6 +20,19 @@ export const entryKeys = {
   detail: (id: string) => ["entries", "detail", id] as const,
   streak: ["entries", "streak"] as const,
 };
+
+/** Every entry save (create, autosave, publish) runs under this key. */
+const SAVE_KEY = ["entries", "save"] as const;
+
+/**
+ * After a save: the cached copy of that entry becomes exactly what the server stored,
+ * so reopening it never shows older text. Lists and the streak are refetched; the
+ * entry itself isn't (the save already returned it).
+ */
+export function rememberSavedEntry(queryClient: QueryClient, entry: EntryDetail) {
+  queryClient.setQueryData(entryKeys.detail(entry.id), entry);
+  return queryClient.invalidateQueries({ queryKey: entryKeys.all, predicate: (q) => q.queryKey[1] !== "detail" });
+}
 
 /** The signed-in member's newest entries (drafts included). */
 export function useMyEntries(limit = 20) {
@@ -34,8 +54,10 @@ export function useStreak() {
 export function useCreateEntry() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SAVE_KEY,
     mutationFn: (input: CreateEntryInput) => api.post<EntryDetail>("/api/entries", input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: entryKeys.all }),
+    // Hook-level, so it still runs for the save made while leaving the page.
+    onSuccess: (entry) => rememberSavedEntry(queryClient, entry),
   });
 }
 
@@ -43,10 +65,16 @@ export function useCreateEntry() {
 export function useUpdateEntry() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SAVE_KEY,
     mutationFn: ({ id, ...changes }: UpdateEntryInput & { id: string }) =>
       api.patch<EntryDetail>(`/api/entries/${id}`, changes),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: entryKeys.all }),
+    onSuccess: (entry) => rememberSavedEntry(queryClient, entry),
   });
+}
+
+/** True while any entry save is still on its way to the server. */
+export function useEntrySaving() {
+  return useIsMutating({ mutationKey: SAVE_KEY }) > 0;
 }
 
 /** All of the member's entries, a page at a time (Journals → My Entries). */
@@ -60,15 +88,34 @@ export function useMyEntryPages(pageSize = 20) {
   });
 }
 
-/** One of the member's own entries, in full (the edit page). */
-export function useEntry(id: string) {
-  return useQuery({
+/**
+ * One of the member's own entries, in full (the edit page). Always read fresh from the
+ * server when the page opens, and only once no save is still in flight (`enabled`), so
+ * the editor never starts from older text. After that the editor owns the text, so
+ * focusing the window doesn't refetch it.
+ */
+export function useEntry(id: string, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery(entryQueryOptions(id, enabled));
+}
+
+/**
+ * `staleTime: 0` matters: when a save finishes and the query is turned back on, it
+ * must fetch even if the cached copy is seconds old, or the page would wait forever.
+ */
+export function entryQueryOptions(id: string, enabled: boolean) {
+  return {
     queryKey: entryKeys.detail(id),
-    queryFn: ({ signal }) => api.get<EntryDetail>(`/api/entries/${id}`, { signal }),
-    // The editor owns the text once it's open; don't refetch underneath it.
-    staleTime: Infinity,
+    queryFn: ({ signal }: { signal: AbortSignal }) => api.get<EntryDetail>(`/api/entries/${id}`, { signal }),
+    enabled,
+    staleTime: 0,
+    refetchOnMount: "always" as const,
     refetchOnWindowFocus: false,
-  });
+  };
+}
+
+/** The edit page may open the editor only with data fetched after it mounted, and nothing saving. */
+export function canOpenEntry(q: { isFetchedAfterMount: boolean; isFetching: boolean; saving: boolean }) {
+  return q.isFetchedAfterMount && !q.isFetching && !q.saving;
 }
 
 /** Soft-delete an entry. */
