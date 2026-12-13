@@ -1,7 +1,8 @@
 import "server-only";
 import { and, desc, eq, gte, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { entries, users } from "@/db/schema";
+import { entries } from "@/db/schema";
+import { userTimezone } from "./users.service";
 import { addDays, todayIn, type LocalDate } from "@/lib/calendar";
 import { AppError, notFound } from "@/lib/api/errors";
 import { excerpt } from "@/lib/excerpt";
@@ -69,12 +70,6 @@ function toDetail(row: Entry): EntryDetail {
 }
 
 const entryNotFound = () => notFound("We couldn't find that entry.");
-
-async function userTimezone(userId: string): Promise<string> {
-  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
-  if (!user) throw notFound("Your profile isn't ready yet. Please sign in again.");
-  return user.timezone;
-}
 
 /**
  * Starts a private draft dated today in the member's timezone. Idempotent: the same

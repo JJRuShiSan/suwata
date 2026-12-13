@@ -80,3 +80,10 @@ function isUniqueViolation(err: unknown, constraint: string): boolean {
   }
   return false;
 }
+
+/** The member's timezone (IANA name), which decides what "today" is for them. */
+export async function userTimezone(userId: string): Promise<string> {
+  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!user) throw notFound("Your profile isn't ready yet. Please sign in again.");
+  return user.timezone;
+}
