@@ -3,12 +3,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LandscapeMark } from "@/components/brand/landscape-mark";
-import { LockIcon, PlusIcon, UsersIcon } from "@/components/icons";
+import { PlusIcon } from "@/components/icons";
+import { EntryRow } from "@/components/journals/entry-row";
 import { useMyEntries, useStreak } from "@/hooks/use-entries";
 import { useSessionUser } from "@/hooks/use-session-user";
 import { formatLocalDate, todayIn } from "@/lib/calendar";
 import { quoteFor } from "@/lib/quotes";
-import type { EntrySummary } from "@/types/entries";
 
 const cardFrame = "rounded-card border border-border bg-surface";
 const cardClass = `${cardFrame} p-5 md:p-6`;
@@ -144,7 +144,7 @@ function JournalEntries() {
         {entries && entries.length > 0 && (
           <Link href="/journals/new" className={secondaryLinkClass}>
             <PlusIcon className="size-4" />
-            New entry
+            New Entry
           </Link>
         )}
       </div>
@@ -185,33 +185,5 @@ function JournalEntries() {
         )}
       </div>
     </section>
-  );
-}
-
-function EntryRow({ entry }: { entry: EntrySummary }) {
-  const shared = entry.visibility === "community";
-  return (
-    <li className="relative px-5 py-4 transition-colors duration-150 hover:bg-canvas md:px-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-display text-xl font-semibold">
-          {/* The whole row is the link's hit area; the title is its accessible name. */}
-          <Link
-            href={`/journals/${entry.id}/edit`}
-            className={`rounded-control after:absolute after:inset-0 ${entry.title ? "text-ink" : "text-ink-muted italic"}`}
-          >
-            {entry.title ?? "Untitled"}
-          </Link>
-        </h3>
-        <p className="text-sm text-ink-muted">{formatLocalDate(entry.localDate, "short")}</p>
-      </div>
-      {entry.excerpt && <p className="mt-1 line-clamp-2 text-base text-ink-muted">{entry.excerpt}</p>}
-      <p className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-        <span className={`inline-flex items-center gap-1.5 ${shared ? "text-accent-strong" : "text-ink-muted"}`}>
-          {shared ? <UsersIcon className="size-4" /> : <LockIcon className="size-4" />}
-          {shared ? "Community" : "Only you"}
-        </span>
-        {entry.status === "draft" && <span className="text-ink-subtle">Draft</span>}
-      </p>
-    </li>
   );
 }

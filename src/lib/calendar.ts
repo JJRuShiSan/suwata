@@ -96,15 +96,102 @@ export function dayOfWeek(date: LocalDate): number {
   return new Date(toUtcMs(date)).getUTCDay();
 }
 
+const DATE_STYLES = {
+  long: { weekday: "long", month: "long", day: "numeric", year: "numeric" }, // Sunday, December 13, 2026
+  short: { month: "short", day: "numeric", year: "numeric" }, // Dec 13, 2026
+  date: { month: "long", day: "numeric", year: "numeric" }, // December 13, 2026
+  weekday: { weekday: "long" }, // Sunday
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+
 /** A local date for people, e.g. "Sunday, December 13, 2026". Never shifts a day across timezones. */
 export function formatLocalDate(
   date: LocalDate,
-  style: "long" | "short" = "long",
+  style: keyof typeof DATE_STYLES = "long",
   locale = "en-US",
 ): string {
-  const options: Intl.DateTimeFormatOptions =
-    style === "long"
-      ? { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }
-      : { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
+  const options: Intl.DateTimeFormatOptions = { ...DATE_STYLES[style], timeZone: "UTC" };
   return new Intl.DateTimeFormat(locale, options).format(new Date(toUtcMs(date)));
+}
+
+/** A calendar month as `YYYY-MM`, e.g. "2026-12". */
+export type Month = string;
+
+const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** True if `value` is a month in `YYYY-MM` form. */
+export function isMonth(value: string): value is Month {
+  return MONTH_RE.test(value);
+}
+
+function assertMonth(value: string): void {
+  if (!isMonth(value)) throw new RangeError(`Not a valid month: ${value}`);
+}
+
+/** The month a local date falls in. */
+export function monthOf(date: LocalDate): Month {
+  assertLocalDate(date);
+  return date.slice(0, 7);
+}
+
+/** `month` plus `months` (negative to go back). */
+export function addMonths(month: Month, months: number): Month {
+  assertMonth(month);
+  if (!Number.isInteger(months)) throw new RangeError(`months must be an integer: ${months}`);
+  const [y, m] = month.split("-").map(Number);
+  return fromUtcMs(Date.UTC(y, m - 1 + months, 1)).slice(0, 7);
+}
+
+/** "December 2026". */
+export function formatMonth(month: Month, locale = "en-US"): string {
+  assertMonth(month);
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(toUtcMs(`${month}-01`)),
+  );
+}
+
+/**
+ * The weeks shown for a month, Sunday first. Days from the months either side fill the
+ * first and last weeks, so every week has seven days (4–6 weeks in all).
+ */
+export function monthGrid(month: Month): LocalDate[][] {
+  assertMonth(month);
+  const { start, end } = monthBounds(`${month}-01`);
+  const first = addDays(start, -dayOfWeek(start));
+  const last = addDays(end, 6 - dayOfWeek(end));
+  const weeks: LocalDate[][] = [];
+  for (let day = first; compareLocalDates(day, last) <= 0; day = addDays(day, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(day, i)));
+  }
+  return weeks;
+}
+
+/**
+ * Keyboard moves in a date grid (WAI-ARIA grid pattern): arrows move a day or a week,
+ * Home/End go to the start/end of the week, PageUp/PageDown move a month (kept to the
+ * month's last day when needed). Returns null for any other key.
+ */
+export function moveInCalendar(key: string, date: LocalDate): LocalDate | null {
+  switch (key) {
+    case "ArrowLeft":
+      return addDays(date, -1);
+    case "ArrowRight":
+      return addDays(date, 1);
+    case "ArrowUp":
+      return addDays(date, -7);
+    case "ArrowDown":
+      return addDays(date, 7);
+    case "Home":
+      return addDays(date, -dayOfWeek(date));
+    case "End":
+      return addDays(date, 6 - dayOfWeek(date));
+    case "PageUp":
+    case "PageDown": {
+      const month = addMonths(monthOf(date), key === "PageUp" ? -1 : 1);
+      const lastDay = monthBounds(`${month}-01`).end;
+      const day = `${month}-${date.slice(8)}`;
+      return isLocalDate(day) ? day : lastDay;
+    }
+    default:
+      return null;
+  }
 }

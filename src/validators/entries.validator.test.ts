@@ -35,7 +35,11 @@ describe("updateEntrySchema", () => {
 
 describe("listEntriesQuerySchema", () => {
   it("defaults and bounds the limit", () => {
-    expect(listEntriesQuerySchema.parse({}).limit).toBe(20);
+    expect(listEntriesQuerySchema.parse({})).toEqual({ limit: 20, offset: 0 });
+    expect(listEntriesQuerySchema.parse({ limit: "10", offset: "20" })).toEqual({ limit: 10, offset: 20 });
     expect(listEntriesQuerySchema.safeParse({ limit: "51" }).success).toBe(false);
+    expect(listEntriesQuerySchema.safeParse({ offset: "-1" }).success).toBe(false);
+    expect(listEntriesQuerySchema.parse({ date: "2026-12-13" }).date).toBe("2026-12-13");
+    expect(listEntriesQuerySchema.safeParse({ date: "2026-02-30" }).success).toBe(false);
   });
 });

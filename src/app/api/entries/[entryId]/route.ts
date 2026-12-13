@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { requireUser } from "@/lib/api/auth";
 import { notFound } from "@/lib/api/errors";
-import { apiSuccess, apiValidationError, handleApiError } from "@/lib/api/response";
-import { getMyEntry, updateEntry } from "@/services/entries.service";
+import { apiNoContent, apiSuccess, apiValidationError, handleApiError } from "@/lib/api/response";
+import { deleteEntry, getMyEntry, updateEntry } from "@/services/entries.service";
 import { updateEntrySchema } from "@/validators/entries.validator";
 
 type Params = { params: Promise<{ entryId: string }> };
@@ -33,6 +33,17 @@ export async function PATCH(request: Request, { params }: Params) {
     const parsed = updateEntrySchema.safeParse(body);
     if (!parsed.success) return apiValidationError(parsed.error);
     return apiSuccess(await updateEntry(user.id, entryId, parsed.data));
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+/** Soft-delete one of the member's own entries. */
+export async function DELETE(_request: Request, { params }: Params) {
+  try {
+    const user = await requireUser();
+    await deleteEntry(user.id, await entryIdFrom(params));
+    return apiNoContent();
   } catch (err) {
     return handleApiError(err);
   }

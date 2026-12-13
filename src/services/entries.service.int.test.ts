@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/calendar";
 import { AppError } from "@/lib/api/errors";
-import { createEntry, getMyEntry, getMyStreak, listMyEntries, updateEntry } from "./entries.service";
+import { createEntry, deleteEntry, getMyEntry, getMyStreak, listMyEntries, updateEntry } from "./entries.service";
 
 /**
  * Integration test against the real database (npm run test:int).
@@ -85,4 +85,49 @@ describe("entries.service (database)", () => {
     await expect(updateEntry(bob, draft.id, { body: "mine" })).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect((await getMyEntry(alice, draft.id)).body).toBe("Now there is text.");
   });
+
+  it("pages through entries without repeating or skipping any", async () => {
+    const carol = randomUUID();
+    await createAuthUser(carol);
+    try {
+      for (let day = 1; day <= 5; day++) await addEntry(carol, { local_date: `2026-11-0${day}`, title: `Day ${day}` });
+      const first = await listMyEntries(carol, 2, 0);
+      const second = await listMyEntries(carol, 2, 2);
+      const third = await listMyEntries(carol, 2, 4);
+      expect([...first, ...second, ...third].map((e) => e.title)).toEqual(["Day 5", "Day 4", "Day 3", "Day 2", "Day 1"]);
+    } finally {
+      await admin`delete from auth.users where id = ${carol}`;
+    }
+  });
+
+  it("soft-deletes only the owner's entry, and it vanishes from every read", async () => {
+    const entry = await createEntry(alice, { clientId: randomUUID(), title: "To delete", body: "bye" });
+
+    await expect(deleteEntry(bob, entry.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await deleteEntry(alice, entry.id);
+
+    await expect(getMyEntry(alice, entry.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(updateEntry(alice, entry.id, { body: "back?" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(deleteEntry(alice, entry.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await listMyEntries(alice, 50)).map((e) => e.id)).not.toContain(entry.id);
+
+    // The row is kept (soft delete), just hidden.
+    const [row] = await admin`select deleted_at from public.entries where id = ${entry.id}`;
+    expect(row.deleted_at).toBeInstanceOf(Date);
+  });
+
+  it("never lets a published entry be emptied, while a draft can be", async () => {
+    const draft = await createEntry(alice, { clientId: randomUUID(), title: "Draft", body: "words" });
+    await expect(updateEntry(alice, draft.id, { body: "" })).resolves.toMatchObject({ body: "" });
+
+    const done = await createEntry(alice, { clientId: randomUUID(), title: "Done", body: "words" });
+    await updateEntry(alice, done.id, { status: "published" });
+    await expect(updateEntry(alice, done.id, { body: "   " })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: "A published entry can't be empty.",
+    });
+    expect((await getMyEntry(alice, done.id)).body).toBe("words");
+    await expect(updateEntry(alice, done.id, { body: "new words" })).resolves.toMatchObject({ body: "new words" });
+  });
 });
+
