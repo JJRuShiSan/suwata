@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/nav/coming-soon";
+import { MoodBoard } from "@/components/mood/mood-board";
 
 export const metadata: Metadata = { title: "Mood" };
 
-export default function Page() {
-  return <ComingSoon title="Mood" />;
+export default function MoodPage() {
+  return <MoodBoard />;
 }

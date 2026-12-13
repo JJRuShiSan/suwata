@@ -184,6 +184,8 @@ These colors are used by Suwata's mood features: the **Mood** screen, mood indic
 
 **Important:** Mood colors are reserved for mood-related components. Do not use them as general-purpose interface colors. Mood must never be communicated by color alone: always pair it with the mood's name or icon.
 
+**Members choose their own mood colors.** The six moods above are every member's starting palette, and their **Fill** values are the default colors. Members can rename and recolor them and add their own (Mood → Customize your mood color). Like pictures in entries, a member's chosen colors are their content and keep their own values. Everything around them (cards, rules, buttons, focus rings) uses design-system colors. Text on a member's color is light-theme **Ink** `#2B2130` or **Surface** `#FFFFFF`, whichever contrasts more (`src/lib/mood.ts`).
+
 ---
 
 ## 9. Screen-by-Screen Application

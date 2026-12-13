@@ -69,7 +69,9 @@ A warm panel titled **"What do you feel?"** with a large writing area. You can w
 - **Right:** the month grid. Each day shows its mood colour, an entry marker and its task progress. Click a day for that day's entries, tasks and mood.
 
 ### Mood (`/mood`)
-The mood board. *The sketch leaves this screen blank*, so v1 proposes: a month grid of mood colours, counts by mood, and the note you wrote for each day. Revisit this once the screen is designed.
+The mood board, titled **Mood**.
+- **Left:** a small month calendar with month and year pickers. Click a day, pick how you felt, and the day fills with that mood's colour. Below the calendar, once a day is picked, a short **note** for that day (separate from journal entries). Days still ahead can't be marked.
+- **Right:** **"How are we feeling today?"** and **Customize your mood color**: one row per mood, a colour square (opens a colour picker) and the mood's name (type to rename), then **Add more**.
 
 ### To-Do (`/todo`)
 - **Left:** a **TODAY** list. Each task has a checkbox, a title and a "⋮" menu. A task can expand to show its description and sub-tasks. Done tasks are struck through.
@@ -84,7 +86,7 @@ A profile photo, **name**, **bio**, then two groups: **General settings** (timez
 
 **Community and reflections.** Browse shared entries. Reflect on an entry. Authors can hide a reflection on their own entry. Anyone can report an entry or a reflection.
 
-**Mood of the day.** Choose one mood a day from a fixed palette (`joyful`, `calm`, `okay`, `anxious`, `sad`, `angry`) with an optional note. Changing it later updates that day.
+**Mood of the day.** Choose one mood a day, with an optional short note. Your moods are your own: everyone starts with Joyful, Calm, Okay, Anxious, Sad and Angry, and can rename, recolour, remove or add moods (up to 20). Changing a day later updates it.
 
 **Daily routine.** A personal checklist of recurring items that resets each day. Checking items off does not affect the streak.
 
@@ -250,7 +252,8 @@ These invariants are enforced in the database and must be respected by applicati
 - **`users.id` mirrors `auth.users.id`.** The row is created by trigger, not by the app. `username` is unique (case-insensitive). `timezone` is an IANA name (default `UTC`).
 - **Visibility is an enum.** `entries.visibility` is `private` (default) or `community`. `shared_at` is set only while `visibility = 'community'` (check constraint).
 - **Every dated row has a `local_date`.** `entries`, `moods` and `routine_checks` store a `local_date` computed from the user's timezone when written. `tasks` store an optional `due_local_date`.
-- **One mood per user per day.** `uq_moods_user_local_date` on `(user_id, local_date)`. Setting a mood is an upsert.
+- **One mood per user per day.** `moods` has the primary key `(user_id, local_date)`. Setting a mood is an upsert; a day with neither a mood nor a note is removed.
+- **A day's mood is one of the member's own.** `moods (user_id, mood_color_id)` references `mood_colors (user_id, id)`. Removing a mood colour clears it from its days (`on delete set null (mood_color_id)`); their notes stay.
 - **One check per routine item per day.** `uq_routine_checks_item_date` on `(routine_id, local_date)`. Unchecking deletes that row (it is not user content, so a hard delete is fine here).
 - **Sub-tasks are tasks.** `tasks.parent_id` points to another task of the same user. Nesting is limited to one level (check constraint plus trigger).
 - **Reflections only on shared entries.** `trg_check_reflection_target` rejects a reflection whose entry is not `community`, is soft-deleted, or has `allow_reflections = false`.
@@ -274,7 +277,8 @@ These invariants are enforced in the database and must be respected by applicati
 | `tasks` | `id`, `user_id`, `client_id`, `parent_id`, `title`, `description`, `due_local_date`, `completed_at`, `position`, `created_at`, `deleted_at` |
 | `routines` | `id`, `user_id`, `title`, `position`, `archived_at` |
 | `routine_checks` | `id`, `routine_id`, `user_id`, `local_date`, `checked_at` |
-| `moods` | `id`, `user_id`, `local_date`, `mood` (`joyful` \| `calm` \| `okay` \| `anxious` \| `sad` \| `angry`), `note`, `updated_at` |
+| `mood_colors` | `id`, `user_id`, `label`, `color` (`#RRGGBB`), `position`, `created_at`, `updated_at` |
+| `moods` | `user_id`, `local_date`, `mood_color_id`, `note`, `created_at`, `updated_at` |
 | `reports` | `id`, `reporter_id`, `target_type` (`entry` \| `reflection`), `target_id`, `reason`, `created_at`, `resolved_at` |
 | `blocks` | `blocker_id`, `blocked_id`, `created_at` |
 
