@@ -1,6 +1,7 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import type { EntryDetail } from "@/types/entries";
+import { calendarKeys } from "./use-calendar";
 import { canOpenEntry, entryKeys, entryQueryOptions, rememberSavedEntry } from "./use-entries";
 
 const entry = (body: string): EntryDetail => ({
@@ -23,14 +24,16 @@ describe("rememberSavedEntry", () => {
     expect(qc.getQueryData<EntryDetail>(entryKeys.detail("e1"))?.body).toBe("after the last edit");
   });
 
-  it("refreshes lists and the streak, but not the entry it just stored", async () => {
+  it("refreshes lists, the streak and the calendar, but not the entry it just stored", async () => {
     const qc = new QueryClient();
     qc.setQueryData(entryKeys.mine(20), []);
     qc.setQueryData(entryKeys.streak, { days: 0, wroteToday: false });
+    qc.setQueryData(calendarKeys.month("2026-12"), { month: "2026-12", days: [] });
     await rememberSavedEntry(qc, entry("text"));
     const state = (key: readonly unknown[]) => qc.getQueryState(key)?.isInvalidated;
     expect(state(entryKeys.mine(20))).toBe(true);
     expect(state(entryKeys.streak)).toBe(true);
+    expect(state(calendarKeys.month("2026-12"))).toBe(true);
     expect(state(entryKeys.detail("e1"))).toBe(false);
   });
 });

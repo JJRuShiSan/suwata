@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, gte, isNull, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { entries, users } from "@/db/schema";
-import { addDays, todayIn } from "@/lib/calendar";
+import { addDays, todayIn, type LocalDate } from "@/lib/calendar";
 import { AppError, notFound } from "@/lib/api/errors";
 import { excerpt } from "@/lib/excerpt";
 import { currentStreak, wroteToday } from "@/lib/streak";
@@ -15,8 +15,16 @@ import type { CreateEntryData, UpdateEntryData } from "@/validators/entries.vali
  * route handler takes from the verified session, and skips soft-deleted rows.
  */
 
-/** The newest entries first (by day, then by when they were written). Drafts included. */
-export async function listMyEntries(userId: string, limit: number, offset = 0): Promise<EntrySummary[]> {
+/**
+ * The newest entries first (by day, then by when they were written). Drafts included.
+ * With `date`, only that day's entries.
+ */
+export async function listMyEntries(
+  userId: string,
+  limit: number,
+  offset = 0,
+  date?: LocalDate,
+): Promise<EntrySummary[]> {
   const rows = await db
     .select({
       id: entries.id,
@@ -28,7 +36,13 @@ export async function listMyEntries(userId: string, limit: number, offset = 0): 
       updatedAt: entries.updatedAt,
     })
     .from(entries)
-    .where(and(eq(entries.userId, userId), isNull(entries.deletedAt)))
+    .where(
+      and(
+        eq(entries.userId, userId),
+        isNull(entries.deletedAt),
+        date === undefined ? undefined : eq(entries.localDate, date),
+      ),
+    )
     .orderBy(desc(entries.localDate), desc(entries.createdAt), desc(entries.id))
     .limit(limit)
     .offset(offset);

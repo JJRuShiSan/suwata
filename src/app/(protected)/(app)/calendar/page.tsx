@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/nav/coming-soon";
+import { CalendarBoard } from "@/components/calendar/calendar-board";
 
 export const metadata: Metadata = { title: "Calendar" };
 
-export default function Page() {
-  return <ComingSoon title="Calendar" />;
+export default function CalendarPage() {
+  return <CalendarBoard />;
 }

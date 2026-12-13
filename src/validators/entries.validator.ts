@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isLocalDate } from "@/lib/calendar";
 
 export const ENTRY_LIST_LIMITS = { default: 20, max: 50 } as const;
 
@@ -8,10 +9,14 @@ export const ENTRY_LIMITS = {
   bodyMax: 50_000,
 } as const;
 
-/** GET /api/entries query string. `offset` pages through the list (Journals "Show more"). */
+/**
+ * GET /api/entries query string. `offset` pages through the list (Journals "Show more");
+ * `date` (YYYY-MM-DD) keeps only that day's entries (Calendar).
+ */
 export const listEntriesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(ENTRY_LIST_LIMITS.max).default(ENTRY_LIST_LIMITS.default),
   offset: z.coerce.number().int().min(0).max(100_000).default(0),
+  date: z.string().refine(isLocalDate, "Use a date like 2026-12-13.").optional(),
 });
 
 export type ListEntriesQuery = z.output<typeof listEntriesQuerySchema>;

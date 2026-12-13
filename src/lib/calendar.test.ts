@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  addMonths,
+  formatMonth,
+  isMonth,
+  monthGrid,
+  monthOf,
+  moveInCalendar,
   compareLocalDates,
   dayOfWeek,
   formatLocalDate,
@@ -127,10 +133,65 @@ describe("dayOfWeek", () => {
 describe("formatLocalDate", () => {
   it("formats the day itself, whatever the machine's timezone", () => {
     expect(formatLocalDate("2026-12-13")).toBe("Sunday, December 13, 2026");
+    expect(formatLocalDate("2026-12-13", "date")).toBe("December 13, 2026");
+    expect(formatLocalDate("2026-12-13", "weekday")).toBe("Sunday");
     expect(formatLocalDate("2026-01-01", "short")).toBe("Jan 1, 2026");
   });
 
   it("rejects an impossible date", () => {
     expect(() => formatLocalDate("2026-02-30")).toThrow(RangeError);
+  });
+});
+
+describe("months", () => {
+  it("recognises YYYY-MM months", () => {
+    expect(isMonth("2026-12")).toBe(true);
+    expect(isMonth("2026-13")).toBe(false);
+    expect(isMonth("2026-1")).toBe(false);
+  });
+
+  it("finds a date's month and steps across years", () => {
+    expect(monthOf("2026-12-13")).toBe("2026-12");
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
+    expect(addMonths("2026-01", -1)).toBe("2025-12");
+    expect(addMonths("2026-03", -14)).toBe("2025-01");
+  });
+
+  it("names a month for people", () => {
+    expect(formatMonth("2026-12")).toBe("December 2026");
+  });
+});
+
+describe("monthGrid", () => {
+  it("fills whole Sunday-first weeks around the month", () => {
+    const weeks = monthGrid("2026-12"); // Dec 1, 2026 is a Tuesday; Dec 31 a Thursday
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]).toEqual(["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"]);
+    expect(weeks[4][6]).toBe("2027-01-02");
+    expect(weeks.every((w) => w.length === 7)).toBe(true);
+  });
+
+  it("uses six weeks when the month needs them, and four when it fits", () => {
+    expect(monthGrid("2026-08")).toHaveLength(6); // Aug 1 is a Saturday
+    expect(monthGrid("2026-02")).toHaveLength(4); // Feb 1 is a Sunday, 28 days
+  });
+});
+
+describe("moveInCalendar", () => {
+  it("moves by day, week and month", () => {
+    expect(moveInCalendar("ArrowRight", "2026-12-31")).toBe("2027-01-01");
+    expect(moveInCalendar("ArrowUp", "2026-12-03")).toBe("2026-11-26");
+    expect(moveInCalendar("Home", "2026-12-13")).toBe("2026-12-13"); // a Sunday
+    expect(moveInCalendar("End", "2026-12-13")).toBe("2026-12-19");
+    expect(moveInCalendar("PageDown", "2026-12-13")).toBe("2027-01-13");
+  });
+
+  it("keeps PageUp/PageDown inside a shorter month", () => {
+    expect(moveInCalendar("PageDown", "2027-01-31")).toBe("2027-02-28");
+    expect(moveInCalendar("PageUp", "2026-03-31")).toBe("2026-02-28");
+  });
+
+  it("ignores other keys", () => {
+    expect(moveInCalendar("Enter", "2026-12-13")).toBeNull();
   });
 });

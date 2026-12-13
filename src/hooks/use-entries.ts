@@ -9,6 +9,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
+import type { LocalDate } from "@/lib/calendar";
+import { calendarKeys } from "./use-calendar";
 import type { EntryDetail, EntrySummary, Streak } from "@/types/entries";
 import type { CreateEntryInput, UpdateEntryInput } from "@/validators/entries.validator";
 
@@ -18,6 +20,7 @@ export const entryKeys = {
   mine: (limit: number) => ["entries", "mine", { limit }] as const,
   pages: (pageSize: number) => ["entries", "pages", { pageSize }] as const,
   detail: (id: string) => ["entries", "detail", id] as const,
+  day: (date: LocalDate) => ["entries", "day", date] as const,
   streak: ["entries", "streak"] as const,
 };
 
@@ -31,7 +34,10 @@ const SAVE_KEY = ["entries", "save"] as const;
  */
 export function rememberSavedEntry(queryClient: QueryClient, entry: EntryDetail) {
   queryClient.setQueryData(entryKeys.detail(entry.id), entry);
-  return queryClient.invalidateQueries({ queryKey: entryKeys.all, predicate: (q) => q.queryKey[1] !== "detail" });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: entryKeys.all, predicate: (q) => q.queryKey[1] !== "detail" }),
+    queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
+  ]);
 }
 
 /** The signed-in member's newest entries (drafts included). */
@@ -39,6 +45,15 @@ export function useMyEntries(limit = 20) {
   return useQuery({
     queryKey: entryKeys.mine(limit),
     queryFn: ({ signal }) => api.get<EntrySummary[]>("/api/entries", { signal, query: { limit } }),
+  });
+}
+
+/** One day's entries (Calendar), up to 50; the page says so if a day has more. */
+export function useEntriesOn(date: LocalDate | null) {
+  return useQuery({
+    queryKey: entryKeys.day(date ?? ""),
+    queryFn: ({ signal }) => api.get<EntrySummary[]>("/api/entries", { signal, query: { date: date!, limit: 50 } }),
+    enabled: date !== null,
   });
 }
 
@@ -125,7 +140,10 @@ export function useDeleteEntry() {
     mutationFn: (id: string) => api.delete(`/api/entries/${id}`),
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: entryKeys.detail(id) });
-      return queryClient.invalidateQueries({ queryKey: entryKeys.all });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: entryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
+      ]);
     },
   });
 }
