@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LandscapeMark } from "@/components/brand/landscape-mark";
 import { CloseIcon, MenuIcon } from "@/components/icons";
+import { Avatar } from "@/components/ui/avatar";
 import { useSessionUser } from "@/hooks/use-session-user";
 
 /** The five main screens, always one click away (design system §4). */
@@ -98,7 +99,7 @@ export function AppNavbar() {
           >
             <span className="hidden max-w-[12rem] truncate sm:inline">{name}</span>
             <span className="sr-only sm:hidden">Profile</span>
-            <Avatar name={me?.displayName ?? me?.username ?? null} />
+            <Avatar name={me?.displayName ?? me?.username ?? null} path={me?.avatarPath ?? null} />
           </Link>
         </div>
       </div>
@@ -125,23 +126,5 @@ export function AppNavbar() {
         </nav>
       )}
     </header>
-  );
-}
-
-/** Initials until profile photos exist, so the avatar never looks like the logo. */
-function Avatar({ name }: { name: string | null }) {
-  const initials = (name ?? "")
-    .split(/[\s_]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join("");
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent"
-    >
-      {initials || "·"}
-    </span>
   );
 }

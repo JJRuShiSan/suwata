@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidTimeZone } from "@/lib/calendar";
+import { THEMES } from "@/lib/theme";
 
 /** Profile limits. The database enforces the same values (db/migrations/*_create-users.js). */
 export const PROFILE_LIMITS = {
@@ -44,10 +45,15 @@ export const updateMeSchema = z
     displayName: optionalText(PROFILE_LIMITS.displayNameMax, "Name"),
     bio: optionalText(PROFILE_LIMITS.bioMax, "Bio"),
     timezone: timezoneSchema.optional(),
+    theme: z.enum(THEMES).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), {
     message: "Nothing to update.",
   });
+
+/** DELETE /api/users/me: the member types their username to confirm. */
+export const deleteAccountSchema = z.strictObject({ confirm: z.string().trim().min(1, "Type your username.") });
+export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
 
 /** What the client sends. */
 export type UpdateMeInput = z.input<typeof updateMeSchema>;

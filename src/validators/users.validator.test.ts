@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { updateMeSchema, usernameSchema } from "./users.validator";
+import { deleteAccountSchema, updateMeSchema, usernameSchema } from "./users.validator";
 
 describe("usernameSchema", () => {
   it("accepts 3–30 letters, numbers and underscores, trimmed", () => {
@@ -56,5 +56,19 @@ describe("updateMeSchema", () => {
   it("does not allow clearing the username", () => {
     expect(updateMeSchema.safeParse({ username: null }).success).toBe(false);
     expect(updateMeSchema.safeParse({ username: "" }).success).toBe(false);
+  });
+});
+
+describe("theme and delete account", () => {
+  it("accepts the three themes only", () => {
+    expect(updateMeSchema.parse({ theme: "dark" })).toEqual({ theme: "dark" });
+    expect(updateMeSchema.safeParse({ theme: "system" }).success).toBe(true);
+    expect(updateMeSchema.safeParse({ theme: "blue" }).success).toBe(false);
+  });
+
+  it("needs the username typed to delete", () => {
+    expect(deleteAccountSchema.parse({ confirm: "  ana " })).toEqual({ confirm: "ana" });
+    expect(deleteAccountSchema.safeParse({ confirm: " " }).success).toBe(false);
+    expect(deleteAccountSchema.safeParse({}).success).toBe(false);
   });
 });

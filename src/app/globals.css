@@ -109,7 +109,9 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 
-/* Dark mode follows the OS; data-theme="light" on <html> opts out. */
+/* Dark mode follows the OS unless the member chose a theme (Profile → Theme):
+   data-theme="light" on <html> opts out, data-theme="dark" opts in. The two blocks
+   below must stay identical (src/app/theme-css.test.ts checks). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --color-canvas: #1B151E;
@@ -165,6 +167,62 @@
     --color-mood-angry: #D8685F;   --color-mood-angry-soft: #3D1F1D;   --color-mood-angry-ink: #F0A098;
 
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #1B151E;
+  --color-surface: #262029;
+  --color-surface-warm: #33261F;
+  --color-ink: #F3ECE4;
+  --color-ink-muted: #BCB1BF;
+  --color-ink-subtle: #9D92A2;
+  --color-border: #3D3343;
+  --color-border-strong: #7D7084;
+  --color-nav: #120D15;
+  --color-nav-ink: #F3ECE4;
+  --color-nav-ink-muted: #BCB1BF;
+  --color-primary: #E3A9B2;
+  --color-primary-hover: #EBBBC2;
+  --color-on-primary: #1B151E;
+  --color-accent: #C3B0E8;
+  --color-accent-hover: #D2C3EE;
+  --color-on-accent: #1B151E;
+  --color-accent-line: #5B4B72;
+  --color-accent-strong: #C3B0E8;
+  --color-focus: #C3B0E8;
+  --color-focus-on-nav: #C3B0E8;
+  --color-danger: #F0A098;
+  --color-selection: #4A3C5E;
+
+  --color-panel: #2A1B2F;
+  --color-panel-ink: #F3ECE4;
+  --color-panel-ink-muted: #BCB1BF;
+  --color-field-on-panel: #1B151E;
+  --color-field-ink: #F3ECE4;
+  --color-field-border-on-panel: #7D7084;
+  --color-link-on-panel: #C3B0E8;
+  --color-danger-on-panel: #F0A098;
+  --color-panel-edge: #3D3343;
+
+  --color-google: #131314;
+  --color-google-hover: #1F1F20;
+  --color-google-ink: #E3E3E3;
+  --color-google-border: #8E918F;
+
+  --color-illo-sky: #4B3F73;
+  --color-illo-cloud: #8A7DAA;
+  --color-illo-hill-back: #5E7A56;
+  --color-illo-hill-front: #3E5A3C;
+  --illo-star-opacity: 1;
+
+  --color-mood-joyful: #E0AE45;  --color-mood-joyful-soft: #3A2E14;  --color-mood-joyful-ink: #F5CF7A;
+  --color-mood-calm: #6FB8A6;    --color-mood-calm-soft: #16322C;    --color-mood-calm-ink: #8FD3C2;
+  --color-mood-okay: #A79F8E;    --color-mood-okay-soft: #302C25;    --color-mood-okay-ink: #D3CCBD;
+  --color-mood-anxious: #DE955A; --color-mood-anxious-soft: #3B2619; --color-mood-anxious-ink: #F2B585;
+  --color-mood-sad: #7F9ED6;     --color-mood-sad-soft: #1E2A42;     --color-mood-sad-ink: #A9C0EC;
+  --color-mood-angry: #D8685F;   --color-mood-angry-soft: #3D1F1D;   --color-mood-angry-ink: #F0A098;
+
 }
 
 @layer base {

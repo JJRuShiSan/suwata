@@ -20,6 +20,7 @@ export function ConfirmDialog({
   cancelLabel = "Keep it",
   danger = false,
   pending = false,
+  confirmDisabled = false,
   error,
   onConfirm,
   onCancel,
@@ -31,6 +32,8 @@ export function ConfirmDialog({
   cancelLabel?: string;
   danger?: boolean;
   pending?: boolean;
+  /** Keeps the confirm button off, e.g. until the member has typed a confirmation. */
+  confirmDisabled?: boolean;
   error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
@@ -84,9 +87,17 @@ export function ConfirmDialog({
         <button
           type="button"
           onClick={onConfirm}
-          disabled={pending}
+          disabled={pending || confirmDisabled}
           aria-busy={pending || undefined}
-          className={buttonBase + (danger ? "bg-danger text-canvas hover:underline" : "bg-primary text-on-primary hover:bg-primary-hover")}
+          className={
+            buttonBase +
+            // Off until confirmed: drawn as an outline, so it plainly can't be pressed yet.
+            (confirmDisabled && !pending
+              ? "cursor-not-allowed border border-border-strong bg-surface text-ink-muted"
+              : danger
+                ? "bg-danger text-canvas hover:underline"
+                : "bg-primary text-on-primary hover:bg-primary-hover")
+          }
         >
           {pending && <SpinnerIcon className="size-4" />}
           {confirmLabel}

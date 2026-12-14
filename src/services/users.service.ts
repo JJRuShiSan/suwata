@@ -20,6 +20,7 @@ function toMe(row: User): Me {
     bio: row.bio,
     avatarPath: row.avatarPath,
     motivationImagePath: row.motivationImagePath,
+    theme: row.theme,
     timezone: row.timezone,
     createdAt: row.createdAt.toISOString(),
   };
@@ -54,11 +55,12 @@ export async function updateMe(userId: string, changes: UpdateMeData): Promise<M
   }
 
   // Build the SET list from known fields only; undefined means "leave unchanged".
-  const set: Partial<Pick<User, "username" | "displayName" | "bio" | "timezone">> = {};
+  const set: Partial<Pick<User, "username" | "displayName" | "bio" | "timezone" | "theme">> = {};
   if (changes.username !== undefined) set.username = changes.username;
   if (changes.displayName !== undefined) set.displayName = changes.displayName;
   if (changes.bio !== undefined) set.bio = changes.bio;
   if (changes.timezone !== undefined) set.timezone = changes.timezone;
+  if (changes.theme !== undefined) set.theme = changes.theme;
 
   try {
     const [row] = await db.update(users).set(set).where(eq(users.id, userId)).returning();

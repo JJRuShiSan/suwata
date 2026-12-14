@@ -1,5 +1,8 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+/** Light, Dark, or Match my device. */
+export const themePreference = pgEnum("theme_preference", ["system", "light", "dark"]);
 
 /**
  * public.users — mirrors auth.users.id. Rows are created by the
@@ -19,6 +22,7 @@ export const users = pgTable(
     motivationImagePath: text("motivation_image_path"),
     /** IANA timezone name; every local_date is computed from it. */
     timezone: text("timezone").notNull().default("UTC"),
+    theme: themePreference("theme").notNull().default("system"),
     welcomeSentAt: timestamp("welcome_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

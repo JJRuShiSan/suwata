@@ -78,7 +78,11 @@ The mood board, titled **Mood**.
 - **Right:** a detail panel for the open task: editable name, **Due** date, **Description** (saves as you type), and **Sub-tasks** with checkboxes and an add (+) row. On phones the panel opens inside the list, under its task.
 
 ### Profile (`/profile`)
-A profile photo, **name**, **bio**, then two groups: **General settings** (timezone, sound, theme, data export, sign out, delete account) and **Profile settings** (photo, name, username, bio, who can see your profile, blocked users).
+A round profile photo (the sky-and-hills picture until you add one), your **name** over a lavender rule, and your **bio**. Below, two subtitled groups, with each setting on its own card (its name and a short line on the left, its control on the right):
+- **Profile settings:** photo (JPEG, PNG or WebP, up to 2 MB), name, username and bio.
+- **General settings:** time zone, theme (Light, Dark or Match my device, saved to your account), export (your journal as Markdown, or everything as JSON), sign out, and delete account (at once, after typing your username).
+
+Who can see your profile and blocked users come with the Community work.
 
 ## Key Features
 
@@ -261,6 +265,8 @@ These invariants are enforced in the database and must be respected by applicati
 - **Soft deletes.** `deleted_at` on `entries`, `reflections` and `tasks`. Soft-deleted rows are excluded from every read, count, streak and feed.
 - **Create is idempotent.** `client_id` is unique per user, so inserting the same entry, task or reflection twice does nothing.
 - **Pictures belong to an entry.** Each `entry_media` row points at one object in the private `entry-media` bucket, stored under `<user_id>/<entry_id>/…`. Removing an entry hides its media; a cleanup job removes the files later.
+- **Photos stay in the member's own folder.** Profile photos live in the private `avatars` bucket under `<user_id>/…`; storage RLS lets a member read and write only that folder, and `users.avatar_path` must point inside it (check constraint). The app checks a photo's real type from its bytes.
+- **Deleting an account deletes everything.** Removing the auth user cascades to `public.users` and every table that belongs to the member; their photos are removed from storage first.
 - **Tasks and routines are private.** There is no sharing column on them. RLS only lets the owner read or write.
 - **Blocks hide both ways.** If A blocks B, A's shared entries and reflections are hidden from B, and B's from A.
 - **Reports are write-only for users.** A user can create a report; only the service role reads them.
@@ -270,7 +276,7 @@ These invariants are enforced in the database and must be respected by applicati
 
 | Table | Key columns |
 |---|---|
-| `users` | `id` (= auth id), `username`, `display_name`, `bio`, `avatar_path`, `motivation_image_path`, `timezone`, `welcome_sent_at` |
+| `users` | `id` (= auth id), `username`, `display_name`, `bio`, `avatar_path`, `motivation_image_path`, `timezone`, `theme` (`system` \| `light` \| `dark`), `welcome_sent_at` |
 | `entries` | `id`, `user_id`, `client_id`, `title`, `body` (Markdown), `tags` (text[]), `status` (`draft` \| `published`), `visibility` (`private` \| `community`), `allow_reflections`, `local_date`, `shared_at`, `created_at`, `updated_at`, `deleted_at` |
 | `entry_media` | `id`, `entry_id`, `user_id`, `kind` (`picture` \| `graphic`), `storage_path`, `width`, `height`, `created_at` |
 | `reflections` | `id`, `entry_id`, `user_id`, `client_id`, `body`, `hidden_by_author`, `created_at`, `deleted_at` |
@@ -299,7 +305,7 @@ These invariants are enforced in the database and must be respected by applicati
    ```
    and set Authentication → URL Configuration → **Site URL** to the app's address (`http://localhost:3000` in development). Supabase only lets you edit email templates once custom SMTP is set up (Authentication → Emails → SMTP Settings; Resend's SMTP works). Until then, the link still works, but only in the browser used to sign up.
 
-5. Apply the database migrations (this also creates the private `entry-media` and `avatars` buckets)
+5. Apply the database migrations (this also creates the private `avatars` bucket; `entry-media` comes with pictures in entries)
    ```bash
    npm run db:migrate
    ```
