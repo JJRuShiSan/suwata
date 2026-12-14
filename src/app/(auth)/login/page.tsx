@@ -19,6 +19,9 @@ function noticeFrom(params: Record<string, string | string[] | undefined>): Sign
   if (first(params.confirmed) === "1") {
     return { kind: "info", text: "Your email is confirmed. Sign in to start writing." };
   }
+  if (first(params.deleted) === "1") {
+    return { kind: "info", text: "Your account and everything in it have been deleted. Take care." };
+  }
   if (first(params.signedout) === "1") {
     return { kind: "info", text: "You've signed out. See you soon." };
   }

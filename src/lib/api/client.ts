@@ -58,8 +58,12 @@ async function request<T>(method: Method, path: string, body?: unknown, options:
   try {
     response = await fetch(withQuery(path, options.query), {
       method,
-      headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // A FormData body (file upload) sets its own multipart Content-Type.
+      headers:
+        body === undefined || body instanceof FormData
+          ? { Accept: "application/json" }
+          : { Accept: "application/json", "Content-Type": "application/json" },
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       credentials: "same-origin",
       cache: "no-store",
       signal: options.signal,
@@ -93,5 +97,6 @@ export const api = {
   post: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>("POST", path, body ?? {}, options),
   patch: <T>(path: string, body: unknown, options?: RequestOptions) => request<T>("PATCH", path, body, options),
   put: <T>(path: string, body: unknown, options?: RequestOptions) => request<T>("PUT", path, body, options),
-  delete: <T = null>(path: string, options?: RequestOptions) => request<T>("DELETE", path, undefined, options),
+  delete: <T = null>(path: string, options?: RequestOptions & { body?: unknown }) =>
+    request<T>("DELETE", path, options?.body, options),
 };
