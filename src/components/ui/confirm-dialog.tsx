@@ -62,7 +62,7 @@ export function ConfirmDialog({
       }}
       className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-card border border-border-strong bg-surface p-6 text-ink backdrop:bg-canvas"
     >
-      <h2 id={titleId} className="font-display text-2xl font-semibold">
+      <h2 id={titleId} className="font-display text-2xl font-semibold text-balance">
         {title}
       </h2>
       <div id={textId} className="mt-2 text-base text-ink-muted">
