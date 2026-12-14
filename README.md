@@ -65,8 +65,8 @@ A warm panel titled **"What do you feel?"** with a large writing area. You can w
 - **Submit**: publish the entry.
 
 ### Calendar (`/calendar`)
-- **Left column:** date today, **Reminders** (today's and overdue tasks) and **Upcoming tasks** (the next few days), both as checkboxes.
-- **Right:** the month grid. Each day shows its mood colour, an entry marker and its task progress. Click a day for that day's entries, tasks and mood.
+- **Left column:** date today, **Reminders** (tasks due today or earlier) and **Upcoming tasks** (due in the next 7 days), both as checkboxes.
+- **Right:** the month grid. Each day shows a small box in its mood's colour beside the date, and how many entries were written. Click a day for that day's entries.
 
 ### Mood (`/mood`)
 The mood board, titled **Mood**.
@@ -74,8 +74,8 @@ The mood board, titled **Mood**.
 - **Right:** **"How are we feeling today?"** and **Customize your mood color**: one row per mood, a colour square (opens a colour picker) and the mood's name (type to rename), then **Add more**.
 
 ### To-Do (`/todo`)
-- **Left:** a **TODAY** list. Each task has a checkbox, a title and a "⋮" menu. A task can expand to show its description and sub-tasks. Done tasks are struck through.
-- **Right:** a detail panel for the selected task: editable title, **Description**, and **Sub-Tasks** with checkboxes and an add (+) row.
+- **Left:** a **TODAY** list: tasks due today, overdue (with **Move to today**) or without a date. Each task has a checkbox, a title and a "⋮" menu (Edit, Move to today, Remove due date, Delete). Click a task to open it: it expands to show its description and sub-tasks. Done tasks are struck through and stay until the day ends. Below: **Add a task for today**, then **Later** for tasks due after today.
+- **Right:** a detail panel for the open task: editable name, **Due** date, **Description** (saves as you type), and **Sub-tasks** with checkboxes and an add (+) row. On phones the panel opens inside the list, under its task.
 
 ### Profile (`/profile`)
 A profile photo, **name**, **bio**, then two groups: **General settings** (timezone, sound, theme, data export, sign out, delete account) and **Profile settings** (photo, name, username, bio, who can see your profile, blocked users).
@@ -255,7 +255,7 @@ These invariants are enforced in the database and must be respected by applicati
 - **One mood per user per day.** `moods` has the primary key `(user_id, local_date)`. Setting a mood is an upsert; a day with neither a mood nor a note is removed.
 - **A day's mood is one of the member's own.** `moods (user_id, mood_color_id)` references `mood_colors (user_id, id)`. Removing a mood colour clears it from its days (`on delete set null (mood_color_id)`); their notes stay.
 - **One check per routine item per day.** `uq_routine_checks_item_date` on `(routine_id, local_date)`. Unchecking deletes that row (it is not user content, so a hard delete is fine here).
-- **Sub-tasks are tasks.** `tasks.parent_id` points to another task of the same user. Nesting is limited to one level (check constraint plus trigger).
+- **Sub-tasks are tasks.** `tasks (user_id, parent_id)` references `tasks (user_id, id)`, so a sub-task's parent is the same member's task. Nesting is limited to one level (`trg_tasks_check_nesting`), and a sub-task has no description or due date of its own (check constraint). Deleting a task soft-deletes its sub-tasks.
 - **Reflections only on shared entries.** `trg_check_reflection_target` rejects a reflection whose entry is not `community`, is soft-deleted, or has `allow_reflections = false`.
 - **Unsharing hides reflections, it does not erase them.** They stay in the table but are excluded from reads while the entry is private.
 - **Soft deletes.** `deleted_at` on `entries`, `reflections` and `tasks`. Soft-deleted rows are excluded from every read, count, streak and feed.
@@ -274,7 +274,7 @@ These invariants are enforced in the database and must be respected by applicati
 | `entries` | `id`, `user_id`, `client_id`, `title`, `body` (Markdown), `tags` (text[]), `status` (`draft` \| `published`), `visibility` (`private` \| `community`), `allow_reflections`, `local_date`, `shared_at`, `created_at`, `updated_at`, `deleted_at` |
 | `entry_media` | `id`, `entry_id`, `user_id`, `kind` (`picture` \| `graphic`), `storage_path`, `width`, `height`, `created_at` |
 | `reflections` | `id`, `entry_id`, `user_id`, `client_id`, `body`, `hidden_by_author`, `created_at`, `deleted_at` |
-| `tasks` | `id`, `user_id`, `client_id`, `parent_id`, `title`, `description`, `due_local_date`, `completed_at`, `position`, `created_at`, `deleted_at` |
+| `tasks` | `id`, `user_id`, `client_id`, `parent_id`, `title`, `description`, `due_local_date`, `completed_at`, `position`, `created_at`, `updated_at`, `deleted_at` |
 | `routines` | `id`, `user_id`, `title`, `position`, `archived_at` |
 | `routine_checks` | `id`, `routine_id`, `user_id`, `local_date`, `checked_at` |
 | `mood_colors` | `id`, `user_id`, `label`, `color` (`#RRGGBB`), `position`, `created_at`, `updated_at` |

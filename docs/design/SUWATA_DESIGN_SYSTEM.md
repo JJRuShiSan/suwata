@@ -210,6 +210,7 @@ How the palette applies to each part of Suwata. No new colors are introduced her
 - Calendar grid in **Surface** with **Border** gridlines; today's date highlighted with **Accent**.
 - Days with entries, routine completion, or a logged mood show the mood **Fill** indicator, or a **Soft** cell tint with **Ink** text.
 - Selected day uses **Accent Strong** underline or outline.
+- On the Calendar page a day's mood is a small box in the member's mood colour beside the date (under it on phones), outlined in **Border Strong**. The mood's name is in the day's accessible label; on screen the box stands alone. This is the owner's choice for now, an accepted exception to "colour is never the only signal".
 
 ### Mood
 - Mood picker offers the six moods (Joyful, Calm, Okay, Anxious, Sad, Angry), each as a chip using **Soft** background, **Ink** text, and **Fill** icon.

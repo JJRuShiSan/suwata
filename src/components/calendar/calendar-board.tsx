@@ -6,6 +6,12 @@ import { ChevronLeftIcon, ChevronRightIcon, PenIcon, PlusIcon } from "@/componen
 import { EntryRow } from "@/components/journals/entry-row";
 import { useCalendarMonth } from "@/hooks/use-calendar";
 import { useEntriesOn } from "@/hooks/use-entries";
+import { useMoodColors, useMoodMonth } from "@/hooks/use-moods";
+import { useTasks, useUpdateTask } from "@/hooks/use-tasks";
+import { Checkbox } from "@/components/ui/checkbox";
+import { moodColorCss } from "@/lib/mood";
+import { formatDue, isOverdue, reminders, upcoming, UPCOMING_DAYS } from "@/lib/tasks";
+import type { Task } from "@/types/tasks";
 import { useSessionUser } from "@/hooks/use-session-user";
 import {
   addMonths,
@@ -78,8 +84,8 @@ export function CalendarBoard() {
         </div>
 
         <div className="grid gap-4 md:gap-5 lg:col-start-1 lg:row-start-2">
-          <TasksCard title="Reminders" text="Today's and overdue to-dos will show here once To-Do is ready." />
-          <TasksCard title="Upcoming tasks" text="To-dos due in the next 7 days will show here once To-Do is ready." />
+          <TasksCard kind="reminders" today={today} />
+          <TasksCard kind="upcoming" today={today} />
         </div>
       </div>
     </div>
@@ -98,6 +104,18 @@ function MonthCalendar({ today }: { today: LocalDate | null }) {
 
   const weeks = useMemo(() => (month ? monthGrid(month) : []), [month]);
   const counts = useMemo(() => new Map(data?.days.map((d) => [d.date, d.entries])), [data]);
+  const { data: moodMonth } = useMoodMonth(month);
+  const { data: moodColors } = useMoodColors();
+  // Each day's mood (colour and name), shown as a small box beside the day's number.
+  const moods = useMemo(() => {
+    const byId = new Map(moodColors?.map((c) => [c.id, c]));
+    return new Map(
+      (moodMonth?.days ?? []).flatMap((d) => {
+        const c = d.moodColorId ? byId.get(d.moodColorId) : undefined;
+        return c ? [[d.date, c] as const] : [];
+      }),
+    );
+  }, [moodMonth, moodColors]);
 
   // One day in the grid is reachable with Tab: the selected one, or the 1st of the month.
   const focusDate = selected && month && monthOf(selected) === month ? selected : month ? `${month}-01` : null;
@@ -175,10 +193,14 @@ function MonthCalendar({ today }: { today: LocalDate | null }) {
                 const isToday = date === today;
                 const isSelected = date === selected;
                 const count = `${entries} ${entries === 1 ? "entry" : "entries"}`;
+                const mood = inMonth ? moods.get(date) : undefined;
                 // aria-current="date" already announces today.
                 // Focus is on the button, so "selected" is said in its label, not just on the cell.
                 const label =
-                  formatLocalDate(date) + (entries ? `, ${count}` : "") + (isSelected ? ", selected" : "");
+                  formatLocalDate(date) +
+                  (mood ? `, felt ${mood.label}` : "") +
+                  (entries ? `, ${count}` : "") +
+                  (isSelected ? ", selected" : "");
                 return (
                   <td key={date} aria-selected={isSelected} className="h-16 border border-border p-0 align-top md:h-24">
                     <button
@@ -198,12 +220,23 @@ function MonthCalendar({ today }: { today: LocalDate | null }) {
                     >
                       <span
                         aria-hidden="true"
-                        className={
-                          "grid size-8 place-items-center rounded-full text-base " +
-                          (isToday ? "bg-accent font-semibold text-on-accent" : "")
-                        }
+                        className="flex flex-col items-start gap-0.5 md:flex-row md:items-center md:gap-1.5"
                       >
-                        {Number(date.slice(8))}
+                        <span
+                          className={
+                            "grid size-7 place-items-center rounded-full text-base md:size-8 " +
+                            (isToday ? "bg-accent font-semibold text-on-accent" : "")
+                          }
+                        >
+                          {Number(date.slice(8))}
+                        </span>
+                        {mood && (
+                          <span
+                            title={mood.label}
+                            className="ml-1 size-2.5 shrink-0 rounded-sm md:ml-0 border border-border-strong md:size-3"
+                            style={{ backgroundColor: moodColorCss(mood.color) }}
+                          />
+                        )}
                       </span>
                       {entries > 0 && (
                         <span aria-hidden="true" title={count} className="inline-flex items-center gap-1 px-1 text-sm text-ink-muted">
@@ -294,11 +327,61 @@ function DayEntries({ today }: { today: LocalDate | null }) {
   );
 }
 
-function TasksCard({ title, text }: { title: string; text: string }) {
+const TASK_CARDS = {
+  reminders: { title: "Reminders", empty: "Nothing due today. Enjoy the space." },
+  upcoming: { title: "Upcoming tasks", empty: `Nothing due in the next ${UPCOMING_DAYS} days.` },
+};
+
+/** Reminders (due today or earlier) or Upcoming tasks (the next few days), as checkboxes. */
+function TasksCard({ kind, today }: { kind: keyof typeof TASK_CARDS; today: LocalDate | null }) {
+  const { title, empty } = TASK_CARDS[kind];
+  const titleId = useId();
+  const { data, isPending, isError, refetch } = useTasks();
+  const { mutate: update } = useUpdateTask();
+  const list = today && data ? (kind === "reminders" ? reminders(data, today) : upcoming(data, today)) : [];
+
   return (
-    <section className={`${cardFrame} p-5 md:p-6`}>
-      <h2 className={cardTitleClass}>{title}</h2>
-      <p className={`mt-2 ${mutedClass}`}>{text}</p>
+    <section aria-labelledby={titleId} className={`${cardFrame} p-5 md:p-6`}>
+      <h2 id={titleId} className={cardTitleClass}>
+        {title}
+      </h2>
+      {!today || isPending ? (
+        <p className={`mt-2 ${mutedClass}`}>Loading your tasks…</p>
+      ) : isError ? (
+        <p className={`mt-2 ${mutedClass}`}>
+          We couldn&rsquo;t load your tasks.{" "}
+          <button type="button" onClick={() => refetch()} className={`py-2 ${textLinkClass}`}>
+            Try again
+          </button>
+        </p>
+      ) : list.length === 0 ? (
+        <p className={`mt-2 ${mutedClass}`}>{empty}</p>
+      ) : (
+        <ul className="mt-2 flex flex-col" aria-labelledby={titleId}>
+          {list.map((task) => (
+            <li key={task.id}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+                <Checkbox checked={task.done} onChange={(e) => update({ id: task.id, done: e.target.checked })} />
+                <span className="min-w-0">
+                  <span className={"block text-base " + (task.done ? "text-ink-muted line-through" : "text-ink")}>
+                    {task.title}
+                  </span>
+                  <DueNote task={task} today={today} />
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/todo" className={`mt-3 inline-block py-2 text-sm ${textLinkClass}`}>
+        Open To-Do
+      </Link>
     </section>
   );
+}
+
+function DueNote({ task, today }: { task: Task; today: LocalDate }) {
+  if (!task.dueDate || task.dueDate === today) return null;
+  const when = formatDue(task.dueDate, today);
+  return <span className="block text-sm text-ink-muted">{isOverdue(task, today) ? `Was due ${when}` : when}</span>;
 }

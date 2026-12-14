@@ -101,6 +101,8 @@ const DATE_STYLES = {
   short: { month: "short", day: "numeric", year: "numeric" }, // Dec 13, 2026
   date: { month: "long", day: "numeric", year: "numeric" }, // December 13, 2026
   weekday: { weekday: "long" }, // Sunday
+  day: { weekday: "short", month: "short", day: "numeric" }, // Sun, Dec 13
+  weekdayDate: { weekday: "long", month: "long", day: "numeric" }, // Sunday, December 13
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 /** A local date for people, e.g. "Sunday, December 13, 2026". Never shifts a day across timezones. */
