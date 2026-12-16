@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LandscapeMark } from "@/components/brand/landscape-mark";
+import { SuwataLogo } from "@/components/brand/suwata-logo";
 
 const QUESTIONS = ["Had a blast?", "Had a bad day?", "Got something in mind?"] as const;
 
@@ -10,7 +10,8 @@ function Brand() {
 
 /**
  * Landing hero, from the owner's mockup: three questions each answered "Suwata", a line
- * about what Suwata is, one button, and the logo on the right. More sections come later.
+ * about what Suwata is, one button, and the logo with "Suwata" beneath it on the right
+ * (above on phones and tablets). More sections come later.
  */
 export function LandingHero({ startHref }: { startHref: string }) {
   return (
@@ -45,7 +46,13 @@ export function LandingHero({ startHref }: { startHref: string }) {
             Start journaling
           </Link>
         </div>
-        <LandscapeMark className="size-28 sm:size-36 lg:size-72 xl:size-80" />
+        <div className="mb-2 flex shrink-0 flex-col items-center gap-2 lg:mb-0 lg:gap-4">
+          <SuwataLogo large className="size-28 sm:size-36 lg:size-72 xl:size-80" />
+          {/* The headline already says the name: this caption is for the eye only. */}
+          <p aria-hidden="true" className="font-display text-2xl font-medium text-ink sm:text-3xl lg:text-4xl">
+            Suwata
+          </p>
+        </div>
       </div>
     </main>
   );
