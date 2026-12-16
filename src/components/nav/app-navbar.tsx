@@ -55,7 +55,7 @@ export function AppNavbar() {
   return (
     <header data-surface="nav" className="sticky top-0 z-40 bg-nav text-nav-ink">
       <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-3 px-4 md:px-6">
-        <Link href="/home" className="flex shrink-0 items-center gap-2.5 rounded-control py-1 pr-2">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-control py-1 pr-2">
           <LandscapeMark className="size-9" />
           <span className="font-display text-2xl font-semibold">Suwata</span>
         </Link>
