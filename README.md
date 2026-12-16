@@ -41,6 +41,9 @@ Suwata has five main screens, always one click away in the top navbar: **Home ·
 
 These describe the *intent* of the rough website sketch, not a pixel-exact spec. Layouts, labels and URLs are expected to change. The sketch is a desktop layout; see [UI Priorities](#ui-priorities) for how it adapts to phones.
 
+### Landing (`/`)
+The first page every visitor sees, and where the navbar logo leads. Members see their usual navbar; guests see the same dark bar with **Sign up** and **Sign in**. Three questions ("Had a blast? Had a bad day? Got something in mind?"), each answered **Suwata**, a line about what Suwata is, and **Start journaling** (to sign-up for guests, to Home for members), with the sky-and-hills logo beside them. More sections will be added here.
+
 ### Sign in (`/login`)
 A split screen. On the left: the Suwata logo, a short description of the site and a round landscape illustration. On the right, a dark panel with **Sign In**: an *Email address / Username* field, a *Password* field, an "or" divider and **Sign In with Google**. A link leads to sign up.
 
@@ -167,8 +170,8 @@ suwata/
 ├── public/
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx                        Landing / redirect
-│   │   ├── (auth)/                         Login, signup, auth actions (the only direct Supabase SDK use)
+│   │   ├── page.tsx                        Landing page (public; navbar for members or guests)
+│   │   ├── (auth)/                         Login, signup, auth actions
 │   │   ├── (protected)/(app)/              Auth-guarded pages with the top navbar
 │   │   │                                     e.g. home, journals, calendar, mood, todo, profile
 │   │   └── api/                            All HTTP endpoints — thin: auth + Zod + delegate

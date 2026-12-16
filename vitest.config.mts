@@ -12,6 +12,8 @@ export default defineConfig(({ mode }) => {
   const integration = mode === "integration";
   return {
     resolve: { alias },
+    // tsconfig keeps JSX for Next.js to compile; tests compile it themselves.
+    oxc: { jsx: { runtime: "automatic" } },
     test: {
       environment: "node",
       include: integration ? ["src/**/*.int.test.ts"] : ["src/**/*.test.ts"],

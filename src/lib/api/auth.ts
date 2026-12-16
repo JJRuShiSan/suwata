@@ -22,3 +22,12 @@ export async function requireUser(): Promise<AuthUser> {
   if (error || !user) throw unauthorized();
   return { id: user.id, email: user.email ?? null };
 }
+
+/** For public pages: the signed-in member, or null for a guest (never throws). */
+export async function getOptionalUser(): Promise<AuthUser | null> {
+  try {
+    return await requireUser();
+  } catch {
+    return null;
+  }
+}
