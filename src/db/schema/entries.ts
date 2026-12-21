@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, foreignKey, index, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { moodColors } from "./moods";
 import { users } from "./users";
 
 export const entryStatus = pgEnum("entry_status", ["draft", "published"]);
@@ -30,12 +31,22 @@ export const entries = pgTable(
     /** The member's own calendar day (users.timezone), as YYYY-MM-DD. */
     localDate: date("local_date", { mode: "string" }).notNull(),
     sharedAt: timestamp("shared_at", { withTimezone: true }),
+    /** The entry's own optional mood, separate from the calendar's daily mood. */
+    moodColorId: uuid("mood_color_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
     unique("uq_entries_user_client").on(t.userId, t.clientId),
+    unique("uq_entries_user_id").on(t.userId, t.id),
+    // The migration's rule is ON DELETE SET NULL (mood_color_id), a column list Drizzle
+    // can't express. Never "fix" it to a plain SET NULL: that would null user_id too.
+    foreignKey({
+      name: "fk_entries_mood_color",
+      columns: [t.userId, t.moodColorId],
+      foreignColumns: [moodColors.userId, moodColors.id],
+    }),
     index("ix_entries_user_local_date")
       .on(t.userId, t.localDate.desc(), t.createdAt.desc())
       .where(sql`${t.deletedAt} is null`),
