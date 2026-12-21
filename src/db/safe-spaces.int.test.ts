@@ -219,6 +219,140 @@ describe("safe spaces (database)", () => {
       expect(rows).toHaveLength(0);
     });
 
+    it("sends an edited entry back for approval, only where approval is on and the author isn't the owner", async () => {
+      const reviewed = await seedSpace(alice, [bob], { require_approval: true });
+      const open = await seedSpace(cara, [bob]);
+      const entry = await seedEntry(bob, { title: "Before" });
+      const inReviewed = await share(reviewed, bob, entry);
+      const inOpen = await share(open, bob, entry);
+      await admin`update public.safe_space_entries set status = 'approved', reviewed_by = ${alice}, reviewed_at = now() where id = ${inReviewed.id}`;
+
+      const statuses = async () =>
+        Object.fromEntries(
+          (await admin`select id, status, reviewed_by from public.safe_space_entries where entry_id = ${entry}`).map((r) => [
+            r.id,
+            { status: r.status, reviewedBy: r.reviewed_by },
+          ]),
+        );
+
+      // Saving the same text again changes nothing.
+      await admin`update public.entries set title = 'Before' where id = ${entry}`;
+      expect((await statuses())[inReviewed.id]).toEqual({ status: "approved", reviewedBy: alice });
+
+      await admin`update public.entries set title = 'After' where id = ${entry}`;
+      expect(await statuses()).toEqual({
+        [inReviewed.id]: { status: "pending", reviewedBy: null },
+        [inOpen.id]: { status: "approved", reviewedBy: null },
+      });
+
+      // The owner's own entries never wait.
+      const alicesEntry = await seedEntry(alice);
+      const alicesShare = await share(reviewed, alice, alicesEntry);
+      await admin`update public.entries set body = 'Changed' where id = ${alicesEntry}`;
+      const [own] = await admin`select status from public.safe_space_entries where id = ${alicesShare.id}`;
+      expect(own.status).toBe("approved");
+    });
+
+    it("hides an edited entry and its comments from the group until it is approved again", async () => {
+      const spaceId = await seedSpace(alice, [bob, cara], { require_approval: true });
+      const entry = await seedEntry(bob);
+      const shared = await share(spaceId, bob, entry);
+      await admin`update public.safe_space_entries set status = 'approved' where id = ${shared.id}`;
+      await comment(shared.id, spaceId, cara);
+
+      const seenByCara = () =>
+        asMember(cara, async (sql) => ({
+          entry: (await sql`select id from public.entries where id = ${entry}`).length,
+          comments: (await sql`select id from public.safe_space_comments where share_id = ${shared.id}`).length,
+        }));
+      expect(await seenByCara()).toEqual({ entry: 1, comments: 1 });
+
+      // Bob edits it himself, as a signed-in member (asMember rolls back, so the edit is
+      // then made for real as the admin).
+      await asMember(bob, async (sql) => {
+        await sql`update public.entries set body = 'A second thought' where id = ${entry}`;
+        const [row] = await sql`select status from public.safe_space_entries where id = ${shared.id}`;
+        expect(row.status).toBe("pending");
+      });
+      await admin`update public.entries set body = 'A second thought' where id = ${entry}`;
+      expect(await seenByCara()).toEqual({ entry: 0, comments: 0 });
+
+      await admin`update public.safe_space_entries set status = 'approved' where id = ${shared.id}`;
+      expect(await seenByCara()).toEqual({ entry: 1, comments: 1 });
+    });
+
+    it("counts tags and a new mood as edits, but not removing a mood or other columns", async () => {
+      const spaceId = await seedSpace(alice, [bob], { require_approval: true });
+      const [calm, sad] = await admin`select id from public.mood_colors where user_id = ${bob} order by position limit 2`;
+      const entry = await seedEntry(bob, { mood_color_id: calm.id });
+      const shared = await share(spaceId, bob, entry);
+      const approve = () => admin`update public.safe_space_entries set status = 'approved' where id = ${shared.id}`;
+      const status = async () => (await admin`select status from public.safe_space_entries where id = ${shared.id}`)[0].status;
+
+      for (const change of [
+        () => admin`update public.entries set tags = '{hope}' where id = ${entry}`,
+        () => admin`update public.entries set mood_color_id = ${sad.id} where id = ${entry}`,
+      ]) {
+        await approve();
+        await change();
+        expect(await status()).toBe("pending");
+      }
+
+      await approve();
+      await admin`update public.entries set mood_color_id = null where id = ${entry}`;
+      await admin`update public.entries set local_date = '2026-12-20' where id = ${entry}`;
+      expect(await status()).toBe("approved");
+
+      // Deleting the mood from the palette clears it from the entry without a new review.
+      const [hopeful] = await admin`insert into public.mood_colors (user_id, label, color) values (${bob}, 'Hopeful', '#AABBCC') returning id`;
+      await admin`update public.entries set mood_color_id = ${hopeful.id} where id = ${entry}`;
+      await approve();
+      await admin`delete from public.mood_colors where id = ${hopeful.id}`;
+      expect(await status()).toBe("approved");
+    });
+
+    it("leaves rejected entries rejected when edited, and removes an entry edited and deleted at once", async () => {
+      const spaceId = await seedSpace(alice, [bob], { require_approval: true });
+      const rejectedEntry = await seedEntry(bob);
+      const rejected = await share(spaceId, bob, rejectedEntry);
+      await admin`update public.safe_space_entries set status = 'rejected' where id = ${rejected.id}`;
+      await admin`update public.entries set body = 'Second try' where id = ${rejectedEntry}`;
+      const [row] = await admin`select status from public.safe_space_entries where id = ${rejected.id}`;
+      expect(row.status).toBe("rejected");
+
+      const goneEntry = await seedEntry(bob);
+      const gone = await share(spaceId, bob, goneEntry);
+      await admin`update public.safe_space_entries set status = 'approved' where id = ${gone.id}`;
+      await admin`update public.entries set body = 'Never mind', deleted_at = now() where id = ${goneEntry}`;
+      expect(await admin`select id from public.safe_space_entries where id = ${gone.id}`).toHaveLength(0);
+    });
+
+    it("approves pending entries when approval is turned off", async () => {
+      const spaceId = await seedSpace(alice, [bob], { require_approval: true });
+      const pending = await share(spaceId, bob, await seedEntry(bob));
+      expect(pending.status).toBe("pending");
+      await admin`update public.safe_spaces set require_approval = false where id = ${spaceId}`;
+      const [row] = await admin`select status from public.safe_space_entries where id = ${pending.id}`;
+      expect(row.status).toBe("approved");
+    });
+
+    it("approves a new owner's pending entries, and their later edits don't wait", async () => {
+      const spaceId = await seedSpace(alice, [bob, cara], { require_approval: true });
+      const entry = await seedEntry(bob);
+      const caras = await share(spaceId, cara, await seedEntry(cara));
+      const bobs = await share(spaceId, bob, entry);
+      await admin`delete from public.safe_space_members where space_id = ${spaceId} and user_id = ${alice}`;
+
+      const statuses = async () =>
+        Object.fromEntries(
+          (await admin`select id, status from public.safe_space_entries where space_id = ${spaceId}`).map((r) => [r.id, r.status]),
+        );
+      expect(await statuses()).toEqual({ [bobs.id]: "approved", [caras.id]: "pending" });
+
+      await admin`update public.entries set body = 'Now I run this space' where id = ${entry}`;
+      expect((await statuses())[bobs.id]).toBe("approved");
+    });
+
     it("removes a member's entries and comments when they leave", async () => {
       const spaceId = await seedSpace(alice, [bob, cara]);
       const bobsShare = await share(spaceId, bob, await seedEntry(bob));

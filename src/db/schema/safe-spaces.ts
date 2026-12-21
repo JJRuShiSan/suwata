@@ -80,7 +80,9 @@ export const safeSpaceInvites = pgTable(
 
 /**
  * An entry shared to a space: a link, not a copy. The database sets status on insert
- * (pending only when the space requires approval and the author isn't the owner).
+ * (pending only when the space requires approval and the author isn't the owner), sends
+ * an approved entry back to pending when its author edits it in such a space, and
+ * approves pending entries when approval is turned off or their author becomes owner.
  */
 export const safeSpaceEntries = pgTable(
   "safe_space_entries",
